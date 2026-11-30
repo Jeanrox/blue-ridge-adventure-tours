@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blue Ridge Adventure Tours — Departure D-5102 Prototype</title>
+  <meta name="description" content="Clickable in-memory prototype for Blue Ridge Adventure Tours covering capacity-checked booking, participant/guardian waivers, and lead guide readiness & go/no-go decisions." />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #0f172a;
+      background-color: #f8fafc;
+      -webkit-font-smoothing: antialiased;
+    }
+    .topbar { background: #ffffff; border-bottom: 1px solid #cbd5e1; padding: 12px 20px; position: sticky; top: 0; z-index: 20; }
+    .topbar-inner { max-width: 1140px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand-name { font-size: 15px; font-weight: 700; color: #0f172a; }
+    .departure-subtitle { font-size: 12px; color: #475569; font-variant-numeric: tabular-nums; }
+    .topbar-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .role-switcher { display: inline-flex; flex-wrap: wrap; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 3px; gap: 3px; }
+    .role-btn { appearance: none; border: none; background: transparent; color: #334155; font-size: 13px; font-weight: 500; padding: 6px 12px; border-radius: 4px; cursor: pointer; }
+    .role-btn:hover { background: #e2e8f0; color: #0f172a; }
+    .role-btn.active { background: #1e3a5f; color: #ffffff; font-weight: 600; }
+    .reset-btn { appearance: none; border: 1px solid #cbd5e1; background: #ffffff; color: #475569; font-size: 12px; font-weight: 500; padding: 6px 10px; border-radius: 5px; cursor: pointer; }
+    .reset-btn:hover { background: #f1f5f9; color: #0f172a; }
+
+    .container { max-width: 1140px; margin: 0 auto; padding: 20px; }
+    .screen-header { margin-bottom: 16px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .screen-header h1 { margin: 0; font-size: 20px; font-weight: 700; color: #0f172a; letter-spacing: -0.015em; }
+    .role-context-tag { font-size: 12px; color: #475569; background: #e2e8f0; padding: 3px 8px; border-radius: 4px; font-weight: 500; }
+
+    .panel { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+    .panel-title { margin: 0 0 12px 0; font-size: 15px; font-weight: 600; color: #0f172a; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .panel-note { font-size: 12px; font-weight: 400; color: #64748b; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 860px) { .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid-2 { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) { .grid-4 { grid-template-columns: 1fr; } .form-row { grid-template-columns: 1fr !important; } }
+
+    .effective-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px 14px; margin-bottom: 14px; font-variant-numeric: tabular-nums; }
+    .effective-stats { display: flex; flex-wrap: wrap; gap: 20px; align-items: baseline; }
+    .stat-item { display: flex; flex-direction: column; }
+    .stat-label { font-size: 12px; color: #475569; }
+    .stat-value { font-size: 22px; font-weight: 700; color: #0f172a; }
+    .limit-card { border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px; background: #ffffff; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+    .limit-card.binding { background: #fffbeb; border: 2px solid #d97706; }
+    .limit-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .limit-name { font-size: 13px; font-weight: 600; color: #1e293b; }
+    .limit-num { font-size: 22px; font-weight: 700; color: #0f172a; }
+    .limit-detail { font-size: 12px; color: #475569; }
+
+    .badge { display: inline-flex; align-items: center; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+    .badge-binding { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+    .badge-met { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .badge-unmet { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .badge-unverified { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .badge-neutral { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+    th { font-size: 12px; font-weight: 600; color: #475569; background: #f8fafc; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+
+    .form-group { margin-bottom: 12px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+    input[type="text"], input[type="number"], input[type="tel"], select, textarea {
+      width: 100%; padding: 7px 10px; font-size: 13px; font-family: inherit; color: #0f172a; background: #ffffff; border: 1px solid #94a3b8; border-radius: 5px;
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #1d4ed8; outline-offset: 0; border-color: #1d4ed8; }
+    textarea { min-height: 80px; resize: vertical; }
+    .checkbox-label { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; font-weight: 400; color: #1e293b; cursor: pointer; }
+    .checkbox-label input[type="checkbox"] { margin-top: 3px; }
+
+    .btn { appearance: none; border: 1px solid transparent; border-radius: 5px; padding: 8px 14px; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn-primary { background: #1e3a5f; color: #ffffff; }
+    .btn-primary:hover { background: #162c49; }
+    .btn-sm { padding: 4px 9px; font-size: 12px; font-weight: 500; border: 1px solid #cbd5e1; background: #ffffff; color: #1e293b; }
+    .btn-sm:hover:not(:disabled) { background: #f1f5f9; }
+    .btn-sm:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-return { border-color: #16a34a; color: #166534; background: #f0fdf4; }
+    .btn-return:hover:not(:disabled) { background: #dcfce7; }
+
+    .alert { padding: 10px 12px; border-radius: 6px; font-size: 13px; margin-bottom: 12px; }
+    .alert-error { background: #fef2f2; border: 1px solid #f87171; color: #991b1b; }
+    .alert-success { background: #f0fdf4; border: 1px solid #86efac; color: #166534; }
+    .alert-info { background: #f8fafc; border: 1px solid #cbd5e1; color: #334155; }
+    .alert-warn { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; }
+
+    .readiness-item { border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px 14px; margin-bottom: 10px; background: #ffffff; }
+    .readiness-item:last-child { margin-bottom: 0; }
+    .readiness-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+    .readiness-title { font-size: 14px; font-weight: 600; color: #0f172a; }
+    .readiness-details { margin: 6px 0 0 0; padding-left: 18px; font-size: 12.5px; color: #334155; }
+    .readiness-details li { margin-bottom: 3px; }
+
+    .outcome-group { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .outcome-option { border: 1px solid #94a3b8; border-radius: 5px; padding: 8px; text-align: center; font-size: 13px; font-weight: 600; cursor: pointer; background: #ffffff; color: #1e293b; user-select: none; }
+    .outcome-option:hover { background: #f1f5f9; }
+    .outcome-option.selected { background: #1e3a5f; border-color: #1e3a5f; color: #ffffff; }
+
+    .history-card { border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px; margin-bottom: 10px; background: #f8fafc; }
+    .history-card:last-child { margin-bottom: 0; }
+    .history-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 12px; color: #475569; font-variant-numeric: tabular-nums; }
+    .history-reason { font-size: 13px; color: #0f172a; margin: 6px 0; padding: 8px 10px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; }
+    .history-basis { font-size: 12px; color: #475569; }
+    .muted { color: #64748b; font-size: 12px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header with Simple Role Switcher -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <div class="brand-name">Blue Ridge Adventure Tours</div>
+        <div class="departure-subtitle">Departure <strong>D-5102</strong> · Whitewater Rafting, Saturday 9:00 AM</div>
+      </div>
+      <div class="topbar-controls">
+        <nav class="role-switcher" aria-label="Role Switcher">
+          <button type="button" id="role-staff" class="role-btn active" onclick="switchRole('staff')">1. Reservations Staff</button>
+          <button type="button" id="role-waiver" class="role-btn" onclick="switchRole('waiver')">2. Participant / Guardian</button>
+          <button type="button" id="role-guide" class="role-btn" onclick="switchRole('guide')">3. Lead Guide</button>
+        </nav>
+        <button type="button" id="reset-demo-btn" class="reset-btn" onclick="resetDemoState()">Reset Demo Data</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- SCREEN 1: DEPARTURE PAGE (RESERVATIONS STAFF) -->
+    <section id="screen-staff">
+      <div class="screen-header">
+        <h1>Departure D-5102 — Capacity &amp; Bookings</h1>
+        <span class="role-context-tag">Viewing as: Reservations Staff</span>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">
+          Effective Capacity &amp; Four Limits (BR8)
+          <span class="panel-note">Effective capacity is always the smallest of the four limits below</span>
+        </h2>
+        <div class="effective-banner" id="effective-capacity-banner"></div>
+        <div class="grid-4" id="four-limits-grid"></div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">
+          Buoyancy Aids by Size &amp; Service Controls (CN3)
+          <span class="panel-note">Items pulled for inspection are excluded from serviceable capacity immediately</span>
+        </h2>
+        <div id="equipment-feedback"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Size</th>
+                <th>In Service</th>
+                <th>Pulled for Inspection</th>
+                <th>Assigned to Participants</th>
+                <th>Remaining Available</th>
+                <th>Equipment Controls</th>
+              </tr>
+            </thead>
+            <tbody id="equipment-size-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <h2 class="panel-title">
+            Booked Participants (<span id="participant-count-label">11</span>)
+            <span class="panel-note">Across <span id="booking-count-label">4</span> bookings</span>
+          </h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Participant</th>
+                  <th>Booking</th>
+                  <th>Age</th>
+                  <th>Size</th>
+                  <th>Boarding / Waiver Status</th>
+                </tr>
+              </thead>
+              <tbody id="staff-participants-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2 class="panel-title">Add Participant</h2>
+          <div id="booking-feedback"></div>
+          <form id="add-participant-form" onsubmit="handleAddParticipant(event)" novalidate>
+            <div class="form-group">
+              <label for="add-name">Participant full name *</label>
+              <input type="text" id="add-name" placeholder="e.g., Taylor Reed" required />
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="add-age">Age *</label>
+                <input type="number" id="add-age" min="5" max="99" placeholder="e.g., 30" required />
+              </div>
+              <div class="form-group">
+                <label for="add-size">Buoyancy aid size *</label>
+                <select id="add-size" required>
+                  <option value="S">S (Small)</option>
+                  <option value="M">M (Medium)</option>
+                  <option value="L">L (Large)</option>
+                  <option value="XL">XL (Extra Large)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="add-booking">Booking *</label>
+              <select id="add-booking" onchange="toggleNewBookerField()"></select>
+            </div>
+            <div class="form-group hidden" id="new-booker-group">
+              <label for="add-booker-name">Booker full name (for new booking) *</label>
+              <input type="text" id="add-booker-name" placeholder="e.g., Taylor Reed" />
+            </div>
+            <button type="submit" id="confirm-participant-btn" class="btn btn-primary" style="width: 100%;">Confirm Participant</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: WAIVER & GUARDIAN CONSENT PAGE (PARTICIPANT / GUARDIAN) -->
+    <section id="screen-waiver" class="hidden">
+      <div class="screen-header">
+        <h1>Participant Waiver &amp; Guardian Consent</h1>
+        <span class="role-context-tag">Viewing as: Participant or Parent / Legal Guardian</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <h2 class="panel-title">
+            1. Pick a Participant on Departure D-5102
+            <span class="panel-note">Waivers are completed per participant, separate from the booker</span>
+          </h2>
+          <div class="form-group">
+            <label for="waiver-participant-select">Select participant</label>
+            <select id="waiver-participant-select" onchange="handleSelectWaiverParticipant()"></select>
+          </div>
+          <div id="selected-participant-summary"></div>
+          <div class="table-wrap" style="margin-top: 12px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Participant</th>
+                  <th>Age</th>
+                  <th>Booking (Booker)</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="waiver-overview-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2 class="panel-title">2. Complete Waiver (v4.2)</h2>
+          <div id="waiver-feedback"></div>
+          <form id="waiver-form" onsubmit="handleSaveWaiver(event)" novalidate>
+            <div id="minor-guardian-section" class="panel hidden" style="background: #f8fafc; margin-bottom: 12px;">
+              <div style="font-weight: 600; font-size: 13px; margin-bottom: 4px; color: #0f172a;">
+                Under-18 Parent / Legal Guardian Consent Required
+              </div>
+              <p class="muted" id="minor-booker-note" style="margin: 0 0 10px 0;"></p>
+              <div class="form-group">
+                <label for="guardian-name">Parent or legal guardian full name *</label>
+                <input type="text" id="guardian-name" placeholder="e.g., Elena Torres" />
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="guardian-relationship">Signer's relationship to minor *</label>
+                <select id="guardian-relationship">
+                  <option value="">-- Select relationship --</option>
+                  <option value="Parent">Parent</option>
+                  <option value="Legal guardian">Legal guardian</option>
+                  <option value="Booker (not parent/guardian)">Booker / Other adult (not parent or legal guardian)</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="adult-signer-section" class="form-group">
+              <label for="adult-signer-name">Participant full name (electronic signature) *</label>
+              <input type="text" id="adult-signer-name" />
+            </div>
+
+            <div class="form-group">
+              <label for="ec-name">Emergency contact full name * <span class="muted">(must not be anyone on this trip — BR5)</span></label>
+              <input type="text" id="ec-name" placeholder="e.g., Anita Nair" required />
+            </div>
+
+            <div class="form-group">
+              <label for="ec-phone">Emergency contact phone *</label>
+              <input type="tel" id="ec-phone" placeholder="e.g., (555) 013-5400" required />
+            </div>
+
+            <div class="form-group">
+              <label class="checkbox-label">
+                <input type="checkbox" id="waiver-agree-checkbox" />
+                <span>I have read and agree to the Blue Ridge Adventure Tours Participant Waiver &amp; Assumption of Risk (v4.2).</span>
+              </label>
+            </div>
+
+            <button type="submit" id="submit-waiver-btn" class="btn btn-primary" style="width: 100%;">Submit Waiver</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: READINESS & DECISION PAGE (LEAD GUIDE) -->
+    <section id="screen-guide" class="hidden">
+      <div class="screen-header">
+        <h1>Departure D-5102 — Readiness &amp; Go / No-Go Record</h1>
+        <span class="role-context-tag">Viewing as: Lead Guide (Jake Morrison) · Local / Offline-Ready (CN1)</span>
+      </div>
+
+      <div class="alert alert-info" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+        <div>
+          <strong>Offline-capable put-in view (CN1 &amp; BR7):</strong> Held locally in memory with no live network dependency. The system never recommends, scores, blocks, or auto-cancels a departure; a named lead guide decides and records why (CN6).
+        </div>
+        <label class="checkbox-label" style="font-size: 12px; white-space: nowrap; margin: 0;">
+          <input type="checkbox" id="simulate-unverified-waivers" onchange="toggleUnverifiedWaivers()" />
+          <span>Simulate waiver service unreachable (Unverified)</span>
+        </label>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <h2 class="panel-title">
+            Departure Readiness Items
+            <span class="panel-note" id="departure-decision-state-badge"></span>
+          </h2>
+          <div id="readiness-items-container"></div>
+        </div>
+
+        <div>
+          <div class="panel">
+            <h2 class="panel-title">
+              Record Departure Decision
+              <span class="panel-note">Human judgment required (BR7)</span>
+            </h2>
+            <div id="decision-feedback"></div>
+            <form id="decision-form" onsubmit="handleRecordDecision(event)" novalidate>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="decision-by">Decided by (named person)</label>
+                  <input type="text" id="decision-by" value="Jake Morrison (Lead Guide)" readonly style="background: #f1f5f9;" />
+                </div>
+                <div class="form-group">
+                  <label for="decision-time">Time of decision</label>
+                  <input type="text" id="decision-time" readonly style="background: #f1f5f9;" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Outcome *</label>
+                <div class="outcome-group" role="radiogroup" aria-label="Decision Outcome">
+                  <div class="outcome-option" id="outcome-Go" onclick="selectOutcome('Go')">Go</div>
+                  <div class="outcome-option" id="outcome-Delay" onclick="selectOutcome('Delay')">Delay</div>
+                  <div class="outcome-option" id="outcome-Move" onclick="selectOutcome('Move')">Move</div>
+                  <div class="outcome-option" id="outcome-Cancel" onclick="selectOutcome('Cancel')">Cancel</div>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="decision-reason">Reason in your own words * <span class="muted">(required, saved with current readiness basis)</span></label>
+                <textarea id="decision-reason" placeholder="Explain the decision and how any unmet or unverified readiness items are being addressed..."></textarea>
+              </div>
+
+              <button type="submit" id="record-decision-btn" class="btn btn-primary" style="width: 100%;">
+                Record Decision &amp; Readiness Snapshot
+              </button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <h2 class="panel-title">
+              Decision History for D-5102
+              <span class="panel-note" id="history-count-label"></span>
+            </h2>
+            <div id="decision-history-container"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const SIZES = ["S", "M", "L", "XL"];
+
+    function makeWaiver(signedBy, signedAt, ecName, ecPhone, guardianName = "", guardianRelationship = "") {
+      return { signedBy, signedAt, guardianName, guardianRelationship, emergencyContactName: ecName, emergencyContactPhone: ecPhone };
+    }
+
+    function createInitialState() {
+      return {
+        currentRole: "staff",
+        selectedWaiverParticipantId: "P-01",
+        selectedOutcome: "",
+        waiverVerificationUnreachable: false,
+
+        departure: {
+          id: "D-5102",
+          title: "Whitewater Rafting, Saturday 9:00 AM",
+          departureDate: "2026-07-18",
+          safetyMaximum: 16,
+          sampleRatioPerGuide: 8,
+          vehicle: { name: "Bus 1 (GA-BRT-401)", participantSeats: 14 },
+          guides: [
+            {
+              id: "S-014", name: "Jake Morrison", role: "Lead guide",
+              certName: "Raft Guide IV + Swiftwater Rescue", expiresOn: "2027-04-15",
+              validForDeparture: true, statusNote: "Certification valid (expires 2027-04-15)"
+            },
+            {
+              id: "S-022", name: "Marcus Okafor", role: "Assistant guide",
+              certName: "Raft Guide III", expiresOn: "2026-07-17",
+              validForDeparture: false, statusNote: "Certification expired 2026-07-17 (the day BEFORE departure)"
+            }
+          ]
+        },
+
+        // Buoyancy aids in service: S 3, M 5, L 4, XL 2; plus 1 extra L pulled for inspection
+        equipmentBySize: {
+          S:  { inService: 3, pulled: 0 },
+          M:  { inService: 5, pulled: 0 },
+          L:  { inService: 4, pulled: 1 },
+          XL: { inService: 2, pulled: 0 }
+        },
+
+        bookings: [
+          { id: "BRAT-248801", bookerName: "Alex Baxley", bookerIsMinorGuardian: false },
+          { id: "BRAT-248802", bookerName: "Jordan Hayes", bookerIsMinorGuardian: false },
+          { id: "BRAT-248803", bookerName: "Dev Nair", bookerIsMinorGuardian: false },
+          { id: "BRAT-248804", bookerName: "Rachel Kim", bookerIsMinorGuardian: false }
+        ],
+
+        // 11 participants across 4 bookings (S:2, M:4, L:3, XL:2 — both XLs assigned):
+        // - P-01 Alex Baxley: adult with no waiver completed
+        // - P-04 Liam Torres: 15-year-old whose consent was given by booker (Jordan Hayes), not guardian
+        // - P-07 Priya Nair: emergency contact is Dev Nair (another person on same booking BRAT-248803)
+        // - Other 8 participants: fully cleared
+        participants: [
+          { id: "P-01", name: "Alex Baxley",   age: 34, size: "L",  bookingId: "BRAT-248801", waiver: null },
+          { id: "P-02", name: "Hannah Brooks", age: 32, size: "M",  bookingId: "BRAT-248801", waiver: makeWaiver("Hannah Brooks", "Fri 7:12 PM", "Paula Brooks", "(555) 014-2201") },
+          { id: "P-03", name: "Samir Vance",   age: 35, size: "XL", bookingId: "BRAT-248801", waiver: makeWaiver("Samir Vance", "Fri 8:04 PM", "Nadia Vance", "(555) 018-8830") },
+          { id: "P-04", name: "Liam Torres",   age: 15, size: "S",  bookingId: "BRAT-248802", waiver: makeWaiver("Jordan Hayes", "Fri 3:40 PM", "Elena Torres", "(555) 019-3402", "Jordan Hayes", "Booker (not parent/guardian)") },
+          { id: "P-05", name: "Maya Lin",      age: 27, size: "S",  bookingId: "BRAT-248802", waiver: makeWaiver("Maya Lin", "Thu 2:22 PM", "David Lin", "(555) 016-1190") },
+          { id: "P-06", name: "Owen Carter",   age: 29, size: "M",  bookingId: "BRAT-248802", waiver: makeWaiver("Owen Carter", "Thu 3:10 PM", "Claire Carter", "(555) 017-4410") },
+          { id: "P-07", name: "Priya Nair",    age: 29, size: "M",  bookingId: "BRAT-248803", waiver: makeWaiver("Priya Nair", "Fri 11:34 AM", "Dev Nair", "(555) 012-9004") },
+          { id: "P-08", name: "Dev Nair",      age: 31, size: "XL", bookingId: "BRAT-248803", waiver: makeWaiver("Dev Nair", "Fri 11:30 AM", "Rohan Nair", "(555) 013-0045") },
+          { id: "P-09", name: "Tessa Morales", age: 28, size: "L",  bookingId: "BRAT-248803", waiver: makeWaiver("Tessa Morales", "Fri 12:05 PM", "Carlos Morales", "(555) 015-5521") },
+          { id: "P-10", name: "Rachel Kim",    age: 41, size: "M",  bookingId: "BRAT-248804", waiver: makeWaiver("Rachel Kim", "Wed 9:45 AM", "Daniel Kim", "(555) 011-2098") },
+          { id: "P-11", name: "Benjamin Cole", age: 43, size: "L",  bookingId: "BRAT-248804", waiver: makeWaiver("Benjamin Cole", "Wed 10:02 AM", "Grace Cole", "(555) 011-8743") }
+        ],
+
+        decisionHistory: [
+          {
+            id: "DEC-01",
+            decidedBy: "Jake Morrison (Lead Guide)",
+            decidedAt: "Sat 8:35 AM",
+            outcome: "Delay",
+            reason: "Holding check-in at base for 25 minutes while Reservations contacts Liam Torres's parent for guardian signature, asks Alex Baxley to sign waiver, and checks assistant guide coverage.",
+            basisSummary: "Guide certifications: Unmet · Guide-to-participant ratio: Unmet · Waivers and guardian consent: Unmet · Equipment (sized buoyancy aids): Met · Vehicle seats: Met — Flagged when recorded: Guide certifications (Unmet), Guide-to-participant ratio (Unmet), Waivers and guardian consent (Unmet)."
+          }
+        ]
+      };
+    }
+
+    let state = createInitialState();
+
+    function normalizeName(str) {
+      return (str || "").trim().toLowerCase().replace(/\s+/g, " ");
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    function getBookingById(bookingId) {
+      return state.bookings.find(b => b.id === bookingId);
+    }
+
+    function formatNowTime() {
+      const now = new Date();
+      return now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + " (" + now.toLocaleDateString() + ")";
+    }
+
+    function getAssignedCountsBySize() {
+      const counts = { S: 0, M: 0, L: 0, XL: 0 };
+      for (const p of state.participants) {
+        if (counts[p.size] !== undefined) counts[p.size] += 1;
+      }
+      return counts;
+    }
+
+    function getCapacitySnapshot() {
+      const totalServiceableEquipment = SIZES.reduce((sum, sz) => sum + state.equipmentBySize[sz].inService, 0);
+      const totalPulledEquipment = SIZES.reduce((sum, sz) => sum + state.equipmentBySize[sz].pulled, 0);
+      const rosteredGuideCount = state.departure.guides.length;
+      const validGuideCount = state.departure.guides.filter(g => g.validForDeparture).length;
+      const guideCapacity = rosteredGuideCount * state.departure.sampleRatioPerGuide;
+      const certifiedGuideCapacity = validGuideCount * state.departure.sampleRatioPerGuide;
+      const vehicleSeats = state.departure.vehicle.participantSeats;
+      const safetyMaximum = state.departure.safetyMaximum;
+
+      const limits = [
+        { key: "guide", name: "Guide capacity", value: guideCapacity, detail: `${rosteredGuideCount} rostered × ${state.departure.sampleRatioPerGuide} (sample ratio) · Note: 1 assistant cert expired` },
+        { key: "equipment", name: "Serviceable equipment", value: totalServiceableEquipment, detail: `Buoyancy aids in service (${totalPulledEquipment} pulled for inspection)` },
+        { key: "vehicle", name: "Vehicle seats", value: vehicleSeats, detail: `${state.departure.vehicle.name} participant seats` },
+        { key: "safety", name: "Safety maximum", value: safetyMaximum, detail: "Departure safety cap" }
+      ];
+
+      const effectiveCapacity = Math.min(...limits.map(l => l.value));
+      const bindingLimits = limits.filter(l => l.value === effectiveCapacity);
+      const bookedCount = state.participants.length;
+      const remainingTotal = effectiveCapacity - bookedCount;
+
+      return {
+        limits, effectiveCapacity, bindingLimits, bookedCount, remainingTotal,
+        totalServiceableEquipment, totalPulledEquipment,
+        rosteredGuideCount, validGuideCount, guideCapacity, certifiedGuideCapacity,
+        vehicleSeats, safetyMaximum
+      };
+    }
+
+    function findEmergencyContactConflict(participantId, bookingId, emergencyContactName) {
+      const target = normalizeName(emergencyContactName);
+      if (!target) return null;
+      for (const other of state.participants) {
+        if (normalizeName(other.name) === target) {
+          if (other.id === participantId) {
+            return { type: "self", other, message: `Emergency contact cannot be the participant themselves (${other.name}).` };
+          }
+          if (other.bookingId === bookingId) {
+            return { type: "same_booking", other, message: `Emergency contact "${other.name}" is another participant on the same booking (${bookingId}) — violates BR5.` };
+          }
+          return { type: "same_trip", other, message: `Emergency contact "${other.name}" is booked on this same trip (Booking ${other.bookingId}) — violates BR5.` };
+        }
+      }
+      return null;
+    }
+
+    function evaluateParticipantClearance(participant) {
+      const booking = getBookingById(participant.bookingId);
+      const isMinor = participant.age < 18;
+      if (!participant.waiver) {
+        return { cleared: false, badgeText: "Not cleared to board", reason: "No waiver completed" };
+      }
+
+      const w = participant.waiver;
+      if (isMinor) {
+        const hasValidGuardianRole = w.guardianRelationship === "Parent" || w.guardianRelationship === "Legal guardian";
+        const signedByNonGuardianBooker = !hasValidGuardianRole || (booking && !booking.bookerIsMinorGuardian && normalizeName(w.guardianName) === normalizeName(booking.bookerName));
+        if (!w.guardianName || signedByNonGuardianBooker) {
+          const signerLabel = w.guardianName || (booking ? booking.bookerName : "booker");
+          return { cleared: false, badgeText: "Not cleared to board", reason: `Under 18: consent given by booker (${signerLabel}), not a parent or legal guardian` };
+        }
+      }
+
+      if (!w.emergencyContactName || !w.emergencyContactPhone) {
+        return { cleared: false, badgeText: "Not cleared to board", reason: "Missing emergency contact details" };
+      }
+
+      const ecConflict = findEmergencyContactConflict(participant.id, participant.bookingId, w.emergencyContactName);
+      if (ecConflict) {
+        return { cleared: false, badgeText: "Not cleared to board", reason: ecConflict.message };
+      }
+
+      return {
+        cleared: true,
+        badgeText: "Cleared to board",
+        reason: isMinor ? `Waiver v4.2 + guardian consent (${w.guardianName}, ${w.guardianRelationship})` : `Waiver v4.2 on file (${w.signedAt})`
+      };
+    }
+
+    function evaluateReadinessItems() {
+      const cap = getCapacitySnapshot();
+      const assignedBySize = getAssignedCountsBySize();
+
+      const expiredGuides = state.departure.guides.filter(g => !g.validForDeparture);
+      const certItem = {
+        title: "Guide certifications",
+        status: expiredGuides.length === 0 ? "Met" : "Unmet",
+        details: state.departure.guides.map(g => `${g.name} (${g.role}, ${g.certName}): ${g.statusNote}`)
+      };
+
+      const ratioMet = cap.bookedCount <= cap.certifiedGuideCapacity;
+      const ratioItem = {
+        title: "Guide-to-participant ratio",
+        status: ratioMet ? "Met" : "Unmet",
+        details: [
+          `${cap.bookedCount} booked participants · Sample ratio: ${state.departure.sampleRatioPerGuide} participants per guide.`,
+          `${cap.rosteredGuideCount} guides rostered (${cap.guideCapacity} nominal capacity), but only ${cap.validGuideCount} guide holds a valid certification for departure date (${cap.certifiedGuideCapacity} certified capacity${ratioMet ? "" : ` — exceeded by ${cap.bookedCount - cap.certifiedGuideCapacity}`}).`
+        ]
+      };
+
+      const evaluations = state.participants.map(p => ({ participant: p, eval: evaluateParticipantClearance(p) }));
+      const uncleared = evaluations.filter(x => !x.eval.cleared);
+      const clearedCount = evaluations.length - uncleared.length;
+
+      let waiverItem;
+      if (state.waiverVerificationUnreachable) {
+        waiverItem = {
+          title: "Waivers and guardian consent",
+          status: "Unverified",
+          details: [
+            "Online Waiver Service unreachable / cannot be verified right now — checklist item is NOT marked complete.",
+            `Last local snapshot had ${clearedCount} of ${evaluations.length} cleared and ${uncleared.length} flagged "Not cleared to board":`,
+            ...uncleared.map(u => `${u.participant.name} (Age ${u.participant.age}, ${u.participant.bookingId}) — Not cleared to board: ${u.eval.reason}`)
+          ]
+        };
+      } else {
+        waiverItem = {
+          title: "Waivers and guardian consent",
+          status: uncleared.length === 0 ? "Met" : "Unmet",
+          details: uncleared.length === 0
+            ? [`All ${evaluations.length} booked participants have valid waivers, guardian consent (where under 18), and valid off-trip emergency contacts.`]
+            : [
+                `${clearedCount} of ${evaluations.length} cleared · ${uncleared.length} flagged "Not cleared to board":`,
+                ...uncleared.map(u => `${u.participant.name} (Age ${u.participant.age}, ${u.participant.bookingId}) — Not cleared to board: ${u.eval.reason}`),
+                `Cleared (${clearedCount}): ${evaluations.filter(x => x.eval.cleared).map(x => x.participant.name).join(", ")}`
+              ]
+        };
+      }
+
+      const sizeShortfalls = [];
+      const sizeBreakdownParts = [];
+      for (const sz of SIZES) {
+        const inSvc = state.equipmentBySize[sz].inService;
+        const pulled = state.equipmentBySize[sz].pulled;
+        const used = assignedBySize[sz];
+        sizeBreakdownParts.push(`${sz}: ${used}/${inSvc} assigned${pulled > 0 ? ` (+${pulled} pulled for inspection)` : ""}`);
+        if (used > inSvc) sizeShortfalls.push(`Size ${sz} shortfall: ${used} assigned vs ${inSvc} serviceable (${used - inSvc} short)`);
+      }
+      const equipmentItem = {
+        title: "Equipment (sized buoyancy aids)",
+        status: cap.bookedCount <= cap.totalServiceableEquipment && sizeShortfalls.length === 0 ? "Met" : "Unmet",
+        details: [
+          `${cap.bookedCount} assigned of ${cap.totalServiceableEquipment} serviceable buoyancy aids (${cap.totalPulledEquipment} pulled for inspection).`,
+          `By size: ${sizeBreakdownParts.join(" · ")}`,
+          ...sizeShortfalls
+        ]
+      };
+
+      const vehicleMet = cap.bookedCount <= cap.vehicleSeats;
+      const vehicleItem = {
+        title: "Vehicle seats",
+        status: vehicleMet ? "Met" : "Unmet",
+        details: [`${state.departure.vehicle.name}: ${cap.bookedCount} of ${cap.vehicleSeats} participant seats assigned (${Math.max(0, cap.vehicleSeats - cap.bookedCount)} remaining${vehicleMet ? "" : `, exceeded by ${cap.bookedCount - cap.vehicleSeats}`}).`]
+      };
+
+      return [certItem, ratioItem, waiverItem, equipmentItem, vehicleItem];
+    }
+
+    function switchRole(role) {
+      state.currentRole = role;
+      document.getElementById("role-staff").classList.toggle("active", role === "staff");
+      document.getElementById("role-waiver").classList.toggle("active", role === "waiver");
+      document.getElementById("role-guide").classList.toggle("active", role === "guide");
+      document.getElementById("screen-staff").classList.toggle("hidden", role !== "staff");
+      document.getElementById("screen-waiver").classList.toggle("hidden", role !== "waiver");
+      document.getElementById("screen-guide").classList.toggle("hidden", role !== "guide");
+      clearTransientAlerts();
+      renderAll();
+    }
+
+    function clearTransientAlerts() {
+      document.getElementById("booking-feedback").innerHTML = "";
+      document.getElementById("equipment-feedback").innerHTML = "";
+      document.getElementById("waiver-feedback").innerHTML = "";
+      document.getElementById("decision-feedback").innerHTML = "";
+    }
+
+    function resetDemoState() {
+      const keepRole = state.currentRole;
+      state = createInitialState();
+      state.currentRole = keepRole;
+      document.getElementById("simulate-unverified-waivers").checked = false;
+      document.getElementById("add-participant-form").reset();
+      document.getElementById("decision-reason").value = "";
+      selectOutcome("");
+      clearTransientAlerts();
+      switchRole(keepRole);
+    }
+
+    function pullEquipment(size) {
+      const pool = state.equipmentBySize[size];
+      if (!pool || pool.inService <= 0) return;
+      pool.inService -= 1;
+      pool.pulled += 1;
+      const cap = getCapacitySnapshot();
+      document.getElementById("equipment-feedback").innerHTML = `
+        <div class="alert alert-warn">
+          Pulled 1 size <strong>${size}</strong> buoyancy aid for inspection. Serviceable equipment is now <strong>${cap.totalServiceableEquipment}</strong>; effective capacity is immediately <strong>${cap.effectiveCapacity}</strong> (binding: ${cap.bindingLimits.map(b => b.name).join(" &amp;")}).
+        </div>`;
+      renderAll();
+    }
+
+    function returnEquipment(size) {
+      const pool = state.equipmentBySize[size];
+      if (!pool || pool.pulled <= 0) return;
+      pool.pulled -= 1;
+      pool.inService += 1;
+      const cap = getCapacitySnapshot();
+      document.getElementById("equipment-feedback").innerHTML = `
+        <div class="alert alert-success">
+          Returned 1 size <strong>${size}</strong> buoyancy aid to service. Serviceable equipment is now <strong>${cap.totalServiceableEquipment}</strong>; effective capacity is immediately <strong>${cap.effectiveCapacity}</strong> (binding: ${cap.bindingLimits.map(b => b.name).join(" &amp;")}).
+        </div>`;
+      renderAll();
+    }
+
+    function toggleNewBookerField() {
+      const bookingVal = document.getElementById("add-booking").value;
+      document.getElementById("new-booker-group").classList.toggle("hidden", bookingVal !== "__NEW__");
+    }
+
+    function handleAddParticipant(event) {
+      event.preventDefault();
+      const feedbackEl = document.getElementById("booking-feedback");
+      const name = document.getElementById("add-name").value.trim();
+      const ageRaw = document.getElementById("add-age").value.trim();
+      const age = Number(ageRaw);
+      const size = document.getElementById("add-size").value;
+      const bookingChoice = document.getElementById("add-booking").value;
+      const newBookerName = document.getElementById("add-booker-name").value.trim();
+
+      if (!name || !ageRaw || Number.isNaN(age) || age < 1) {
+        feedbackEl.innerHTML = `<div class="alert alert-error">Please enter a valid participant name and age.</div>`;
+        return;
+      }
+      if (bookingChoice === "__NEW__" && !newBookerName) {
+        feedbackEl.innerHTML = `<div class="alert alert-error">Please enter the booker's full name for the new booking.</div>`;
+        return;
+      }
+
+      const cap = getCapacitySnapshot();
+      const assignedBySize = getAssignedCountsBySize();
+      const newTotalParticipants = cap.bookedCount + 1;
+      const blockingReasons = [];
+
+      for (const lim of cap.limits) {
+        if (newTotalParticipants > lim.value) {
+          blockingReasons.push(`<strong>${escapeHtml(lim.name)} limit (${lim.value})</strong> would be exceeded (${newTotalParticipants} participants requested)`);
+        }
+      }
+
+      const sizeInService = state.equipmentBySize[size].inService;
+      const sizeAssigned = assignedBySize[size];
+      const sizePulled = state.equipmentBySize[size].pulled;
+      if (sizeAssigned + 1 > sizeInService) {
+        const totalSeatNote = cap.remainingTotal > 0 ? ` (even though ${cap.remainingTotal} overall seat${cap.remainingTotal === 1 ? "" : "s"} remain)` : "";
+        blockingReasons.push(`<strong>Serviceable equipment — Size ${size}</strong> exhausted: ${sizeInService} in service, ${sizeAssigned} already assigned, 0 remaining${sizePulled > 0 ? ` (${sizePulled} pulled for inspection)` : ""}${totalSeatNote}`);
+      }
+
+      if (blockingReasons.length > 0) {
+        feedbackEl.innerHTML = `
+          <div class="alert alert-error">
+            <strong>Booking blocked — cannot confirm ${escapeHtml(name)}:</strong>
+            <ul style="margin: 6px 0 0 0; padding-left: 18px;">${blockingReasons.map(r => `<li>${r}</li>`).join("")}</ul>
+          </div>`;
+        return;
+      }
+
+      let targetBookingId = bookingChoice;
+      if (bookingChoice === "__NEW__") {
+        targetBookingId = `BRAT-${248801 + state.bookings.length}`;
+        state.bookings.push({ id: targetBookingId, bookerName: newBookerName, bookerIsMinorGuardian: false });
+      }
+
+      const newParticipantId = `P-${String(state.participants.length + 1).padStart(2, "0")}`;
+      state.participants.push({ id: newParticipantId, name, age, size, bookingId: targetBookingId, waiver: null });
+      state.selectedWaiverParticipantId = newParticipantId;
+      document.getElementById("add-name").value = "";
+      document.getElementById("add-age").value = "";
+      document.getElementById("add-booker-name").value = "";
+
+      feedbackEl.innerHTML = `
+        <div class="alert alert-success">
+          Confirmed <strong>${escapeHtml(name)}</strong> (Age ${age}, Size ${size}) on booking <strong>${escapeHtml(targetBookingId)}</strong>. Flagged "Not cleared to board" until their waiver is completed.
+        </div>`;
+      renderAll();
+    }
+
+    function renderStaffScreen() {
+      const cap = getCapacitySnapshot();
+      const assignedBySize = getAssignedCountsBySize();
+      const bindingNames = cap.bindingLimits.map(l => l.name).join(" & ");
+      const remainingColor = cap.remainingTotal <= 0 ? "#991b1b" : "#0f172a";
+
+      document.getElementById("effective-capacity-banner").innerHTML = `
+        <div class="effective-stats">
+          <div class="stat-item"><span class="stat-label">Effective Capacity</span><span class="stat-value">${cap.effectiveCapacity}</span></div>
+          <div class="stat-item"><span class="stat-label">Already Booked</span><span class="stat-value">${cap.bookedCount}</span></div>
+          <div class="stat-item"><span class="stat-label">Remaining Seats</span><span class="stat-value" style="color: ${remainingColor};">${cap.remainingTotal}</span></div>
+        </div>
+        <div><span class="badge badge-binding">Binding limit: ${escapeHtml(bindingNames)} (${cap.effectiveCapacity})</span></div>`;
+
+      document.getElementById("four-limits-grid").innerHTML = cap.limits.map(lim => {
+        const isBinding = lim.value === cap.effectiveCapacity;
+        return `
+          <div class="limit-card ${isBinding ? "binding" : ""}">
+            <div class="limit-header">
+              <span class="limit-name">${escapeHtml(lim.name)}</span>
+              ${isBinding ? `<span class="badge badge-binding">Binding</span>` : ""}
+            </div>
+            <div class="limit-num">${lim.value}</div>
+            <div class="limit-detail">${escapeHtml(lim.detail)}</div>
+          </div>`;
+      }).join("");
+
+      document.getElementById("equipment-size-tbody").innerHTML = SIZES.map(sz => {
+        const inSvc = state.equipmentBySize[sz].inService;
+        const pulled = state.equipmentBySize[sz].pulled;
+        const assigned = assignedBySize[sz];
+        const rem = inSvc - assigned;
+        const remBadge = rem < 0
+          ? `<span class="badge badge-unmet">${rem} (Shortfall of ${Math.abs(rem)})</span>`
+          : rem === 0
+            ? `<span class="badge badge-unmet">0 remaining (Full)</span>`
+            : `<span class="badge badge-met">${rem} remaining</span>`;
+
+        return `
+          <tr>
+            <td><strong>Size ${sz}</strong></td>
+            <td>${inSvc}</td>
+            <td>${pulled > 0 ? `<span class="badge badge-unverified">${pulled} pulled for inspection</span>` : `<span class="muted">0</span>`}</td>
+            <td>${assigned}</td>
+            <td>${remBadge}</td>
+            <td>
+              <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                <button type="button" id="pull-btn-${sz}" class="btn btn-sm" onclick="pullEquipment('${sz}')" ${inSvc <= 0 ? "disabled" : ""}>Pull 1 for inspection</button>
+                <button type="button" id="return-btn-${sz}" class="btn btn-sm btn-return" onclick="returnEquipment('${sz}')" ${pulled <= 0 ? "disabled" : ""}>Return 1 to service${pulled > 0 ? ` (${pulled})` : ""}</button>
+              </div>
+            </td>
+          </tr>`;
+      }).join("");
+
+      document.getElementById("participant-count-label").textContent = String(state.participants.length);
+      document.getElementById("booking-count-label").textContent = String(state.bookings.length);
+
+      document.getElementById("staff-participants-tbody").innerHTML = state.participants.map(p => {
+        const booking = getBookingById(p.bookingId);
+        const clearance = evaluateParticipantClearance(p);
+        return `
+          <tr>
+            <td><strong>${escapeHtml(p.name)}</strong></td>
+            <td>${escapeHtml(p.bookingId)}<div class="muted">Booker: ${escapeHtml(booking ? booking.bookerName : "Unknown")}</div></td>
+            <td>${p.age}${p.age < 18 ? ` <span class="muted">(Minor)</span>` : ""}</td>
+            <td><strong>${p.size}</strong></td>
+            <td>
+              <span class="badge ${clearance.cleared ? "badge-met" : "badge-unmet"}">${escapeHtml(clearance.badgeText)}</span>
+              <div class="muted" style="margin-top: 2px;">${escapeHtml(clearance.reason)}</div>
+            </td>
+          </tr>`;
+      }).join("");
+
+      const bookingSelect = document.getElementById("add-booking");
+      const previousVal = bookingSelect.value;
+      const nextBookingNum = 248801 + state.bookings.length;
+      bookingSelect.innerHTML =
+        state.bookings.map(b => `<option value="${escapeHtml(b.id)}">${escapeHtml(b.id)} (Booker: ${escapeHtml(b.bookerName)})</option>`).join("") +
+        `<option value="__NEW__">+ New booking (BRAT-${nextBookingNum})</option>`;
+      if (previousVal && [...bookingSelect.options].some(o => o.value === previousVal)) bookingSelect.value = previousVal;
+      toggleNewBookerField();
+    }
+
+    function selectParticipantForWaiver(participantId) {
+      state.selectedWaiverParticipantId = participantId;
+      document.getElementById("waiver-feedback").innerHTML = "";
+      renderWaiverScreen(true);
+    }
+
+    function handleSelectWaiverParticipant() {
+      selectParticipantForWaiver(document.getElementById("waiver-participant-select").value);
+    }
+
+    function renderWaiverScreen(populateInputs = false) {
+      const selectEl = document.getElementById("waiver-participant-select");
+      if (!state.participants.some(p => p.id === state.selectedWaiverParticipantId)) {
+        state.selectedWaiverParticipantId = state.participants[0].id;
+      }
+
+      selectEl.innerHTML = state.participants.map(p => {
+        const c = evaluateParticipantClearance(p);
+        return `<option value="${escapeHtml(p.id)}">[${c.cleared ? "Cleared" : "NOT CLEARED"}] ${escapeHtml(p.name)} — Age ${p.age} (${escapeHtml(p.bookingId)})</option>`;
+      }).join("");
+      selectEl.value = state.selectedWaiverParticipantId;
+
+      const participant = state.participants.find(p => p.id === state.selectedWaiverParticipantId);
+      const booking = getBookingById(participant.bookingId);
+      const clearance = evaluateParticipantClearance(participant);
+      const isMinor = participant.age < 18;
+
+      document.getElementById("selected-participant-summary").innerHTML = `
+        <div class="alert ${clearance.cleared ? "alert-success" : "alert-error"}" style="margin-bottom: 0;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <strong>${escapeHtml(participant.name)} (Age ${participant.age}${isMinor ? " — Under 18" : " — Adult"})</strong>
+            <span class="badge ${clearance.cleared ? "badge-met" : "badge-unmet"}">${escapeHtml(clearance.badgeText)}</span>
+          </div>
+          <div style="margin-top: 4px; font-size: 12.5px;">
+            Booking <strong>${escapeHtml(participant.bookingId)}</strong> · Booked by: <strong>${escapeHtml(booking ? booking.bookerName : "Unknown")}</strong><br />
+            Current review: ${escapeHtml(clearance.reason)}
+          </div>
+        </div>`;
+
+      document.getElementById("waiver-overview-tbody").innerHTML = state.participants.map(p => {
+        const b = getBookingById(p.bookingId);
+        const c = evaluateParticipantClearance(p);
+        const isSelected = p.id === state.selectedWaiverParticipantId;
+        return `
+          <tr style="cursor: pointer; ${isSelected ? "background: #f1f5f9;" : ""}" onclick="selectParticipantForWaiver('${escapeHtml(p.id)}')">
+            <td><strong>${escapeHtml(p.name)}</strong></td>
+            <td>${p.age}</td>
+            <td>${escapeHtml(p.bookingId)} <span class="muted">(${escapeHtml(b ? b.bookerName : "")})</span></td>
+            <td><span class="badge ${c.cleared ? "badge-met" : "badge-unmet"}">${escapeHtml(c.badgeText)}</span></td>
+          </tr>`;
+      }).join("");
+
+      document.getElementById("minor-guardian-section").classList.toggle("hidden", !isMinor);
+      document.getElementById("adult-signer-section").classList.toggle("hidden", isMinor);
+      if (isMinor) {
+        document.getElementById("minor-booker-note").textContent =
+          `This participant is ${participant.age} years old. Consent must be provided by a parent or legal guardian — consent from the booker (${booking ? booking.bookerName : "booker"}) is not valid.`;
+      }
+
+      if (populateInputs) {
+        const w = participant.waiver;
+        document.getElementById("adult-signer-name").value = w ? w.signedBy : participant.name;
+        document.getElementById("guardian-name").value = w ? w.guardianName : "";
+        document.getElementById("guardian-relationship").value = w ? w.guardianRelationship : "";
+        document.getElementById("ec-name").value = w ? w.emergencyContactName : "";
+        document.getElementById("ec-phone").value = w ? w.emergencyContactPhone : "";
+        document.getElementById("waiver-agree-checkbox").checked = Boolean(w);
+      }
+    }
+
+    function handleSaveWaiver(event) {
+      event.preventDefault();
+      const feedbackEl = document.getElementById("waiver-feedback");
+      const participant = state.participants.find(p => p.id === state.selectedWaiverParticipantId);
+      const booking = getBookingById(participant.bookingId);
+      const isMinor = participant.age < 18;
+
+      const agreed = document.getElementById("waiver-agree-checkbox").checked;
+      const adultSigner = document.getElementById("adult-signer-name").value.trim();
+      const guardianName = document.getElementById("guardian-name").value.trim();
+      const guardianRel = document.getElementById("guardian-relationship").value;
+      const ecName = document.getElementById("ec-name").value.trim();
+      const ecPhone = document.getElementById("ec-phone").value.trim();
+
+      if (!agreed) {
+        feedbackEl.innerHTML = `<div class="alert alert-error">You must read and agree to Participant Waiver v4.2 before submitting.</div>`;
+        return;
+      }
+      if (!isMinor && !adultSigner) {
+        feedbackEl.innerHTML = `<div class="alert alert-error">Please enter the participant's full name to sign the waiver.</div>`;
+        return;
+      }
+
+      if (isMinor) {
+        if (!guardianName || !guardianRel) {
+          feedbackEl.innerHTML = `<div class="alert alert-error">Under-18 participants require both a parent/legal guardian's full name and relationship.</div>`;
+          return;
+        }
+        if (guardianRel !== "Parent" && guardianRel !== "Legal guardian") {
+          feedbackEl.innerHTML = `<div class="alert alert-error"><strong>Consent rejected — Participant not cleared:</strong> ${escapeHtml(participant.name)} is under 18. Consent from the booker or another non-guardian adult does not clear a minor; a parent or legal guardian must sign.</div>`;
+          return;
+        }
+        if (booking && !booking.bookerIsMinorGuardian && normalizeName(guardianName) === normalizeName(booking.bookerName)) {
+          feedbackEl.innerHTML = `<div class="alert alert-error"><strong>Consent rejected — Participant not cleared:</strong> ${escapeHtml(booking.bookerName)} is recorded as the non-guardian booker on ${escapeHtml(booking.id)}. Consent must come from ${escapeHtml(participant.name)}'s parent or legal guardian, not the booker.</div>`;
+          return;
+        }
+      }
+
+      if (!ecName || !ecPhone) {
+        feedbackEl.innerHTML = `<div class="alert alert-error">Please enter both an emergency contact full name and phone number.</div>`;
+        return;
+      }
+
+      const ecConflict = findEmergencyContactConflict(participant.id, participant.bookingId, ecName);
+      if (ecConflict) {
+        feedbackEl.innerHTML = `<div class="alert alert-error"><strong>Emergency contact rejected:</strong> ${escapeHtml(ecConflict.message)} Please enter an emergency contact who is not on this trip.</div>`;
+        return;
+      }
+
+      participant.waiver = makeWaiver(
+        isMinor ? guardianName : adultSigner,
+        formatNowTime(),
+        ecName,
+        ecPhone,
+        isMinor ? guardianName : "",
+        isMinor ? guardianRel : ""
+      );
+
+      feedbackEl.innerHTML = `<div class="alert alert-success">Waiver v4.2 saved for <strong>${escapeHtml(participant.name)}</strong>. Status is now <strong>Cleared to board</strong>.</div>`;
+      renderAll(false);
+    }
+
+    function toggleUnverifiedWaivers() {
+      state.waiverVerificationUnreachable = document.getElementById("simulate-unverified-waivers").checked;
+      renderGuideScreen();
+    }
+
+    function selectOutcome(outcome) {
+      state.selectedOutcome = outcome;
+      for (const opt of ["Go", "Delay", "Move", "Cancel"]) {
+        document.getElementById(`outcome-${opt}`).classList.toggle("selected", opt === outcome);
+      }
+    }
+
+    function handleRecordDecision(event) {
+      event.preventDefault();
+      const feedbackEl = document.getElementById("decision-feedback");
+      const decidedBy = document.getElementById("decision-by").value.trim();
+      const reason = document.getElementById("decision-reason").value.trim();
+      const outcome = state.selectedOutcome;
+
+      if (!outcome) {
+        feedbackEl.innerHTML = `<div class="alert alert-error">Please select a decision outcome (Go, Delay, Move, or Cancel).</div>`;
+        return;
+      }
+      if (!reason) {
+        feedbackEl.innerHTML = `<div class="alert alert-error">Please enter the reason in your own words (required under BR7).</div>`;
+        return;
+      }
+
+      const timestamp = formatNowTime();
+      const readinessItems = evaluateReadinessItems();
+      const basisParts = readinessItems.map(item => `${item.title}: ${item.status}`);
+      const flaggedItems = readinessItems.filter(item => item.status !== "Met").map(item => `${item.title} (${item.status})`);
+      const basisSummary = basisParts.join(" · ") + (flaggedItems.length > 0 ? ` — Flagged when recorded: ${flaggedItems.join(", ")}.` : " — All readiness items Met when recorded.");
+
+      state.decisionHistory.unshift({
+        id: `DEC-${String(state.decisionHistory.length + 1).padStart(2, "0")}`,
+        decidedBy,
+        decidedAt: timestamp,
+        outcome,
+        reason,
+        basisSummary
+      });
+
+      document.getElementById("decision-reason").value = "";
+      selectOutcome("");
+      feedbackEl.innerHTML = `<div class="alert alert-success">Recorded <strong>${escapeHtml(outcome)}</strong> decision by <strong>${escapeHtml(decidedBy)}</strong> at ${escapeHtml(timestamp)}.</div>`;
+      renderGuideScreen();
+    }
+
+    function renderGuideScreen() {
+      document.getElementById("decision-time").value = formatNowTime();
+      const items = evaluateReadinessItems();
+      const latestDecision = state.decisionHistory[0];
+      document.getElementById("departure-decision-state-badge").textContent = latestDecision
+        ? `Latest record: ${latestDecision.outcome} (${latestDecision.decidedAt})`
+        : "Awaiting decision";
+
+      document.getElementById("readiness-items-container").innerHTML = items.map(item => {
+        const badgeClass = item.status === "Unmet" ? "badge-unmet" : item.status === "Unverified" ? "badge-unverified" : "badge-met";
+        return `
+          <div class="readiness-item">
+            <div class="readiness-top">
+              <span class="readiness-title">${escapeHtml(item.title)}</span>
+              <span class="badge ${badgeClass}">${escapeHtml(item.status)}</span>
+            </div>
+            <ul class="readiness-details">${item.details.map(d => `<li>${escapeHtml(d)}</li>`).join("")}</ul>
+          </div>`;
+      }).join("");
+
+      document.getElementById("history-count-label").textContent = `${state.decisionHistory.length} record${state.decisionHistory.length === 1 ? "" : "s"}`;
+      document.getElementById("decision-history-container").innerHTML = state.decisionHistory.map(rec => `
+        <div class="history-card">
+          <div class="history-meta">
+            <div>
+              <span class="badge badge-neutral">${escapeHtml(rec.outcome)}</span>
+              <strong style="color: #0f172a; margin-left: 6px;">${escapeHtml(rec.decidedBy)}</strong>
+            </div>
+            <span>${escapeHtml(rec.decidedAt)}</span>
+          </div>
+          <div class="history-reason">${escapeHtml(rec.reason)}</div>
+          <div class="history-basis"><strong>Readiness basis at time of decision:</strong> ${escapeHtml(rec.basisSummary)}</div>
+        </div>`).join("");
+    }
+
+    function renderAll(populateWaiverInputs = true) {
+      renderStaffScreen();
+      renderWaiverScreen(populateWaiverInputs);
+      renderGuideScreen();
+    }
+
+    renderAll(true);
+  </script>
+</body>
+</html>
