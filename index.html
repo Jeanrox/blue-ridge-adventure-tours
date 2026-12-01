@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Blue Ridge Adventure Tours — Departure D-5102 Prototype</title>
-  <meta name="description" content="Clickable in-memory prototype for Blue Ridge Adventure Tours covering capacity-checked booking, participant/guardian waivers, and lead guide readiness & go/no-go decisions." />
+  <meta name="description" content="Clickable in-memory prototype for Blue Ridge Adventure Tours covering capacity-checked booking, participant/guardian waivers, lead guide readiness & go/no-go decisions, and operations manager capacity decisions." />
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     body {
@@ -17,18 +17,21 @@
       -webkit-font-smoothing: antialiased;
     }
     .topbar { background: #ffffff; border-bottom: 1px solid #cbd5e1; padding: 12px 20px; position: sticky; top: 0; z-index: 20; }
-    .topbar-inner { max-width: 1140px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .topbar-inner { max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
     .brand-name { font-size: 15px; font-weight: 700; color: #0f172a; }
     .departure-subtitle { font-size: 12px; color: #475569; font-variant-numeric: tabular-nums; }
     .topbar-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
     .role-switcher { display: inline-flex; flex-wrap: wrap; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 3px; gap: 3px; }
-    .role-btn { appearance: none; border: none; background: transparent; color: #334155; font-size: 13px; font-weight: 500; padding: 6px 12px; border-radius: 4px; cursor: pointer; }
+    .role-btn { appearance: none; border: none; background: transparent; color: #334155; font-size: 13px; font-weight: 500; padding: 6px 11px; border-radius: 4px; cursor: pointer; }
     .role-btn:hover { background: #e2e8f0; color: #0f172a; }
     .role-btn.active { background: #1e3a5f; color: #ffffff; font-weight: 600; }
     .reset-btn { appearance: none; border: 1px solid #cbd5e1; background: #ffffff; color: #475569; font-size: 12px; font-weight: 500; padding: 6px 10px; border-radius: 5px; cursor: pointer; }
     .reset-btn:hover { background: #f1f5f9; color: #0f172a; }
+    .service-switch { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #92400e; background: #fffbeb; border: 1px solid #fcd34d; padding: 5px 10px; border-radius: 5px; cursor: pointer; user-select: none; }
+    .service-switch.active { background: #fef2f2; border-color: #f87171; color: #991b1b; }
+    .service-switch input { margin: 0; cursor: pointer; }
 
-    .container { max-width: 1140px; margin: 0 auto; padding: 20px; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 20px; }
     .screen-header { margin-bottom: 16px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
     .screen-header h1 { margin: 0; font-size: 20px; font-weight: 700; color: #0f172a; letter-spacing: -0.015em; }
     .role-context-tag { font-size: 12px; color: #475569; background: #e2e8f0; padding: 3px 8px; border-radius: 4px; font-weight: 500; }
@@ -37,21 +40,27 @@
     .panel-title { margin: 0 0 12px 0; font-size: 15px; font-weight: 600; color: #0f172a; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
     .panel-note { font-size: 12px; font-weight: 400; color: #64748b; }
     .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-    .grid-2 { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; align-items: start; }
-    @media (max-width: 860px) { .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid-2 { grid-template-columns: 1fr; } }
+    .grid-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; align-items: start; }
+    .grid-2-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 900px) { .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid-2, .grid-2-eq { grid-template-columns: 1fr; } }
     @media (max-width: 520px) { .grid-4 { grid-template-columns: 1fr; } .form-row { grid-template-columns: 1fr !important; } }
 
     .effective-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px 14px; margin-bottom: 14px; font-variant-numeric: tabular-nums; }
+    .effective-banner.unconfirmed { background: #fffbeb; border: 2px solid #d97706; }
     .effective-stats { display: flex; flex-wrap: wrap; gap: 20px; align-items: baseline; }
     .stat-item { display: flex; flex-direction: column; }
     .stat-label { font-size: 12px; color: #475569; }
     .stat-value { font-size: 22px; font-weight: 700; color: #0f172a; }
-    .limit-card { border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px; background: #ffffff; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+    .limit-card { border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px; background: #ffffff; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
     .limit-card.binding { background: #fffbeb; border: 2px solid #d97706; }
+    .limit-card.unverifiable { background: #fef2f2; border: 2px solid #dc2626; }
     .limit-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
     .limit-name { font-size: 13px; font-weight: 600; color: #1e293b; }
     .limit-num { font-size: 22px; font-weight: 700; color: #0f172a; }
     .limit-detail { font-size: 12px; color: #475569; }
+    .limit-excluded { font-size: 11.5px; color: #991b1b; background: #fef2f2; border: 1px solid #fecaca; border-radius: 4px; padding: 4px 6px; margin-top: 4px; }
+    .limit-verify-toggle { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #334155; padding-top: 6px; border-top: 1px solid #e2e8f0; cursor: pointer; }
+    .limit-verify-toggle input { margin: 0; }
 
     .badge { display: inline-flex; align-items: center; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
     .badge-binding { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
@@ -62,29 +71,32 @@
 
     .table-wrap { width: 100%; overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
     th { font-size: 12px; font-weight: 600; color: #475569; background: #f8fafc; white-space: nowrap; }
     tr:last-child td { border-bottom: none; }
 
     .form-group { margin-bottom: 12px; }
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
-    input[type="text"], input[type="number"], input[type="tel"], select, textarea {
+    input[type="text"], input[type="date"], input[type="tel"], select, textarea {
       width: 100%; padding: 7px 10px; font-size: 13px; font-family: inherit; color: #0f172a; background: #ffffff; border: 1px solid #94a3b8; border-radius: 5px;
     }
     input:focus, select:focus, textarea:focus { outline: 2px solid #1d4ed8; outline-offset: 0; border-color: #1d4ed8; }
-    textarea { min-height: 80px; resize: vertical; }
+    textarea { min-height: 76px; resize: vertical; }
     .checkbox-label { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; font-weight: 400; color: #1e293b; cursor: pointer; }
     .checkbox-label input[type="checkbox"] { margin-top: 3px; }
 
     .btn { appearance: none; border: 1px solid transparent; border-radius: 5px; padding: 8px 14px; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
     .btn-primary { background: #1e3a5f; color: #ffffff; }
     .btn-primary:hover { background: #162c49; }
+    .btn-secondary { background: #ffffff; color: #1e293b; border-color: #94a3b8; }
+    .btn-secondary:hover { background: #f1f5f9; }
     .btn-sm { padding: 4px 9px; font-size: 12px; font-weight: 500; border: 1px solid #cbd5e1; background: #ffffff; color: #1e293b; }
     .btn-sm:hover:not(:disabled) { background: #f1f5f9; }
-    .btn-sm:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-return { border-color: #16a34a; color: #166534; background: #f0fdf4; }
-    .btn-return:hover:not(:disabled) { background: #dcfce7; }
+    .btn-danger-outline { border-color: #dc2626; color: #991b1b; background: #fef2f2; }
+    .btn-danger-outline:hover { background: #fee2e2; }
+    .btn-warn-outline { border-color: #d97706; color: #92400e; background: #fffbeb; }
+    .btn-warn-outline:hover { background: #fef3c7; }
 
     .alert { padding: 10px 12px; border-radius: 6px; font-size: 13px; margin-bottom: 12px; }
     .alert-error { background: #fef2f2; border: 1px solid #f87171; color: #991b1b; }
@@ -100,6 +112,7 @@
     .readiness-details li { margin-bottom: 3px; }
 
     .outcome-group { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .outcome-group-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .outcome-option { border: 1px solid #94a3b8; border-radius: 5px; padding: 8px; text-align: center; font-size: 13px; font-weight: 600; cursor: pointer; background: #ffffff; color: #1e293b; user-select: none; }
     .outcome-option:hover { background: #f1f5f9; }
     .outcome-option.selected { background: #1e3a5f; border-color: #1e3a5f; color: #ffffff; }
@@ -109,31 +122,55 @@
     .history-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 12px; color: #475569; font-variant-numeric: tabular-nums; }
     .history-reason { font-size: 13px; color: #0f172a; margin: 6px 0; padding: 8px 10px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; }
     .history-basis { font-size: 12px; color: #475569; }
+
+    .aid-chip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; margin-top: 10px; }
+    .aid-item { border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 10px; background: #f8fafc; display: flex; flex-direction: column; gap: 5px; }
+    .aid-item.status-in { border-left: 3px solid #16a34a; }
+    .aid-item.status-awaiting { border-left: 3px solid #d97706; background: #fffbeb; }
+    .aid-item.status-out { border-left: 3px solid #dc2626; background: #fef2f2; }
+    .aid-top { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 600; }
+
+    .person-entry { border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; margin-bottom: 10px; background: #f8fafc; }
+    .person-entry-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12px; font-weight: 600; color: #334155; }
+
+    .boarding-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; margin-top: 6px; }
+    .boarding-box input[type="text"] { margin-bottom: 6px; font-size: 12px; padding: 5px 8px; }
+    .boarding-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
     .muted { color: #64748b; font-size: 12px; }
     .hidden { display: none !important; }
+    details summary { cursor: pointer; font-size: 13px; font-weight: 600; color: #1e3a5f; padding: 6px 0; }
   </style>
 </head>
 <body>
 
-  <!-- Top Header with Simple Role Switcher -->
+  <!-- Top Header with Role Switcher & Waiver Service Switch -->
   <header class="topbar">
     <div class="topbar-inner">
       <div>
         <div class="brand-name">Blue Ridge Adventure Tours</div>
-        <div class="departure-subtitle">Departure <strong>D-5102</strong> · Whitewater Rafting, Saturday 9:00 AM</div>
+        <div class="departure-subtitle">Departure <strong>D-5102</strong> · Whitewater Rafting, Saturday 2026-07-18 9:00 AM</div>
       </div>
       <div class="topbar-controls">
         <nav class="role-switcher" aria-label="Role Switcher">
           <button type="button" id="role-staff" class="role-btn active" onclick="switchRole('staff')">1. Reservations Staff</button>
           <button type="button" id="role-waiver" class="role-btn" onclick="switchRole('waiver')">2. Participant / Guardian</button>
           <button type="button" id="role-guide" class="role-btn" onclick="switchRole('guide')">3. Lead Guide</button>
+          <button type="button" id="role-ops" class="role-btn" onclick="switchRole('ops')">4. Operations Manager</button>
         </nav>
+        <label class="service-switch" id="waiver-service-switch-label" title="Simulate Online Waiver Service not answering">
+          <input type="checkbox" id="waiver-service-down-toggle" onchange="toggleWaiverServiceDown()" />
+          <span>Waiver service not answering</span>
+        </label>
         <button type="button" id="reset-demo-btn" class="reset-btn" onclick="resetDemoState()">Reset Demo Data</button>
       </div>
     </div>
   </header>
 
   <main class="container">
+
+    <!-- Global Banner when Waiver Service is Not Answering -->
+    <div id="global-waiver-outage-banner" class="alert alert-warn hidden"></div>
 
     <!-- SCREEN 1: DEPARTURE PAGE (RESERVATIONS STAFF) -->
     <section id="screen-staff">
@@ -145,16 +182,17 @@
       <div class="panel">
         <h2 class="panel-title">
           Effective Capacity &amp; Four Limits (BR8)
-          <span class="panel-note">Effective capacity is always the smallest of the four limits below</span>
+          <span class="panel-note">Effective capacity is the smallest of the four limits; mark any limit "Cannot verify" if unknown</span>
         </h2>
+        <div id="staff-unconfirmed-warning"></div>
         <div class="effective-banner" id="effective-capacity-banner"></div>
         <div class="grid-4" id="four-limits-grid"></div>
       </div>
 
       <div class="panel">
         <h2 class="panel-title">
-          Buoyancy Aids by Size &amp; Service Controls (CN3)
-          <span class="panel-note">Items pulled for inspection are excluded from serviceable capacity immediately</span>
+          Buoyancy Aids by Size &amp; Individual Status Controls (CN3 / BR4)
+          <span class="panel-note">Only items with status "In service" count; status changes update capacity immediately</span>
         </h2>
         <div id="equipment-feedback"></div>
         <div class="table-wrap">
@@ -163,15 +201,19 @@
               <tr>
                 <th>Size</th>
                 <th>In Service</th>
-                <th>Pulled for Inspection</th>
-                <th>Assigned to Participants</th>
+                <th>Awaiting Inspection</th>
+                <th>Out of Service</th>
+                <th>Assigned</th>
                 <th>Remaining Available</th>
-                <th>Equipment Controls</th>
               </tr>
             </thead>
             <tbody id="equipment-size-tbody"></tbody>
           </table>
         </div>
+        <details open style="margin-top: 12px;">
+          <summary>Individual Buoyancy Aid Statuses (15 items)</summary>
+          <div class="aid-chip-grid" id="individual-aids-grid"></div>
+        </details>
       </div>
 
       <div class="grid-2">
@@ -186,7 +228,7 @@
                 <tr>
                   <th>Participant</th>
                   <th>Booking</th>
-                  <th>Age</th>
+                  <th>DOB (Age on 2026-07-18)</th>
                   <th>Size</th>
                   <th>Boarding / Waiver Status</th>
                 </tr>
@@ -197,37 +239,44 @@
         </div>
 
         <div class="panel">
-          <h2 class="panel-title">Add Participant</h2>
+          <h2 class="panel-title">Add Participant(s) to Booking</h2>
           <div id="booking-feedback"></div>
-          <form id="add-participant-form" onsubmit="handleAddParticipant(event)" novalidate>
+          <form id="add-participant-form" onsubmit="handleAddParticipants(event)" novalidate>
             <div class="form-group">
-              <label for="add-name">Participant full name *</label>
-              <input type="text" id="add-name" placeholder="e.g., Taylor Reed" required />
+              <label for="booking-mode">Booking target *</label>
+              <select id="booking-mode" onchange="handleBookingModeChange()">
+                <option value="existing">Add to existing booking (by confirmation number)</option>
+                <option value="new">Create new booking</option>
+              </select>
             </div>
-            <div class="form-row">
-              <div class="form-group">
-                <label for="add-age">Age *</label>
-                <input type="number" id="add-age" min="5" max="99" placeholder="e.g., 30" required />
+
+            <div id="existing-booking-section">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="add-confirmation-number">Confirmation number *</label>
+                  <input type="text" id="add-confirmation-number" list="confirmation-number-list" placeholder="e.g., BRAT-248801" oninput="renderExistingPartyPreview()" />
+                  <datalist id="confirmation-number-list"></datalist>
+                </div>
+                <div class="form-group">
+                  <label for="quick-booking-select">Or pick existing booking</label>
+                  <select id="quick-booking-select" onchange="pickExistingBooking()"></select>
+                </div>
               </div>
-              <div class="form-group">
-                <label for="add-size">Buoyancy aid size *</label>
-                <select id="add-size" required>
-                  <option value="S">S (Small)</option>
-                  <option value="M">M (Medium)</option>
-                  <option value="L">L (Large)</option>
-                  <option value="XL">XL (Extra Large)</option>
-                </select>
-              </div>
+              <div id="existing-party-preview" class="alert alert-info" style="font-size: 12.5px;"></div>
             </div>
-            <div class="form-group">
-              <label for="add-booking">Booking *</label>
-              <select id="add-booking" onchange="toggleNewBookerField()"></select>
-            </div>
-            <div class="form-group hidden" id="new-booker-group">
+
+            <div id="new-booker-group" class="form-group hidden">
               <label for="add-booker-name">Booker full name (for new booking) *</label>
               <input type="text" id="add-booker-name" placeholder="e.g., Taylor Reed" />
             </div>
-            <button type="submit" id="confirm-participant-btn" class="btn btn-primary" style="width: 100%;">Confirm Participant</button>
+
+            <div id="people-to-add-container"></div>
+
+            <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+              <button type="button" id="add-another-person-btn" class="btn btn-secondary btn-sm" onclick="addPersonEntryRow()">+ Add another person to this confirmation</button>
+            </div>
+
+            <button type="submit" id="confirm-participant-btn" class="btn btn-primary" style="width: 100%;">Confirm Participant(s)</button>
           </form>
         </div>
       </div>
@@ -244,7 +293,7 @@
         <div class="panel">
           <h2 class="panel-title">
             1. Pick a Participant on Departure D-5102
-            <span class="panel-note">Waivers are completed per participant, separate from the booker</span>
+            <span class="panel-note">Current waiver version: <strong>v4.2</strong></span>
           </h2>
           <div class="form-group">
             <label for="waiver-participant-select">Select participant</label>
@@ -256,8 +305,9 @@
               <thead>
                 <tr>
                   <th>Participant</th>
-                  <th>Age</th>
+                  <th>DOB / Age</th>
                   <th>Booking (Booker)</th>
+                  <th>Waiver Version</th>
                   <th>Status</th>
                 </tr>
               </thead>
@@ -270,6 +320,15 @@
           <h2 class="panel-title">2. Complete Waiver (v4.2)</h2>
           <div id="waiver-feedback"></div>
           <form id="waiver-form" onsubmit="handleSaveWaiver(event)" novalidate>
+            <div class="form-group">
+              <label for="waiver-dob">Participant date of birth <span class="muted">(judged on departure date 2026-07-18; blank = Unverified)</span></label>
+              <input type="date" id="waiver-dob" onchange="handleWaiverDobChange()" />
+            </div>
+
+            <div id="unknown-dob-warning" class="alert alert-warn hidden">
+              <strong>Date of birth is unknown:</strong> This participant is shown as <strong>Unverified</strong> and is never treated as an adult. Enter a date of birth to verify whether adult self-signature or parent/legal guardian consent is required.
+            </div>
+
             <div id="minor-guardian-section" class="panel hidden" style="background: #f8fafc; margin-bottom: 12px;">
               <div style="font-weight: 600; font-size: 13px; margin-bottom: 4px; color: #0f172a;">
                 Under-18 Parent / Legal Guardian Consent Required
@@ -285,18 +344,17 @@
                   <option value="">-- Select relationship --</option>
                   <option value="Parent">Parent</option>
                   <option value="Legal guardian">Legal guardian</option>
-                  <option value="Booker (not parent/guardian)">Booker / Other adult (not parent or legal guardian)</option>
                 </select>
               </div>
             </div>
 
             <div id="adult-signer-section" class="form-group">
-              <label for="adult-signer-name">Participant full name (electronic signature) *</label>
+              <label for="adult-signer-name">Adult participant full name (must sign own waiver) *</label>
               <input type="text" id="adult-signer-name" />
             </div>
 
             <div class="form-group">
-              <label for="ec-name">Emergency contact full name * <span class="muted">(must not be anyone on this trip — BR5)</span></label>
+              <label for="ec-name">Emergency contact full name * <span class="muted">(must not be anyone on this departure — BR5)</span></label>
               <input type="text" id="ec-name" placeholder="e.g., Anita Nair" required />
             </div>
 
@@ -312,7 +370,7 @@
               </label>
             </div>
 
-            <button type="submit" id="submit-waiver-btn" class="btn btn-primary" style="width: 100%;">Submit Waiver</button>
+            <button type="submit" id="submit-waiver-btn" class="btn btn-primary" style="width: 100%;">Submit Waiver (v4.2)</button>
           </form>
         </div>
       </div>
@@ -322,26 +380,43 @@
     <section id="screen-guide" class="hidden">
       <div class="screen-header">
         <h1>Departure D-5102 — Readiness &amp; Go / No-Go Record</h1>
-        <span class="role-context-tag">Viewing as: Lead Guide (Jake Morrison) · Local / Offline-Ready (CN1)</span>
+        <span class="role-context-tag">Viewing as: Lead Guide (Jake Morrison)</span>
       </div>
 
-      <div class="alert alert-info" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
-        <div>
-          <strong>Offline-capable put-in view (CN1 &amp; BR7):</strong> Held locally in memory with no live network dependency. The system never recommends, scores, blocks, or auto-cancels a departure; a named lead guide decides and records why (CN6).
-        </div>
-        <label class="checkbox-label" style="font-size: 12px; white-space: nowrap; margin: 0;">
-          <input type="checkbox" id="simulate-unverified-waivers" onchange="toggleUnverifiedWaivers()" />
-          <span>Simulate waiver service unreachable (Unverified)</span>
-        </label>
+      <div class="alert alert-info">
+        <strong>Human departure decision (BR7):</strong> No threshold value cancels or approves a departure automatically. A named lead guide reviews readiness, records per-participant boarding decisions where needed, and logs the departure decision with their reason in their own words.
       </div>
 
       <div class="grid-2">
-        <div class="panel">
-          <h2 class="panel-title">
-            Departure Readiness Items
-            <span class="panel-note" id="departure-decision-state-badge"></span>
-          </h2>
-          <div id="readiness-items-container"></div>
+        <div>
+          <div class="panel">
+            <h2 class="panel-title">
+              Departure Readiness Items
+              <span class="panel-note" id="departure-decision-state-badge"></span>
+            </h2>
+            <div id="readiness-items-container"></div>
+          </div>
+
+          <div class="panel">
+            <h2 class="panel-title">
+              Participant Boarding Clearance &amp; Lead Guide Decisions
+              <span class="panel-note">For uncleared participants: choose Board (Policy exception) or Do not board with a required reason</span>
+            </h2>
+            <div id="boarding-decision-feedback"></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Participant</th>
+                    <th>DOB / Age</th>
+                    <th>Waiver &amp; Clearance</th>
+                    <th>Boarding Decision</th>
+                  </tr>
+                </thead>
+                <tbody id="guide-boarding-tbody"></tbody>
+              </table>
+            </div>
+          </div>
         </div>
 
         <div>
@@ -354,8 +429,8 @@
             <form id="decision-form" onsubmit="handleRecordDecision(event)" novalidate>
               <div class="form-row">
                 <div class="form-group">
-                  <label for="decision-by">Decided by (named person)</label>
-                  <input type="text" id="decision-by" value="Jake Morrison (Lead Guide)" readonly style="background: #f1f5f9;" />
+                  <label for="decision-by">Decided by (named person) *</label>
+                  <input type="text" id="decision-by" value="Jake Morrison (Lead Guide)" />
                 </div>
                 <div class="form-group">
                   <label for="decision-time">Time of decision</label>
@@ -395,13 +470,119 @@
       </div>
     </section>
 
+    <!-- SCREEN 4: OPERATIONS MANAGER VIEW (CAPACITY CEILING & UNCONFIRMED DECISIONS) -->
+    <section id="screen-ops" class="hidden">
+      <div class="screen-header">
+        <h1>Departure D-5102 — Operations Manager Capacity Decisions</h1>
+        <span class="role-context-tag">Viewing as: Operations Manager (Maya Chen)</span>
+      </div>
+
+      <div class="alert alert-info">
+        <strong>Operations Manager review (US1 / BR7 / BR8):</strong> Review capacity near the ceiling or when any capacity input is marked "Cannot verify" (Unconfirmed). The system never decides or blocks automatically; a named Operations manager records the decision and reason.
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">
+          Current Capacity Ceiling &amp; Verification Status
+          <span class="panel-note">Changes here stay in sync with Reservations Staff</span>
+        </h2>
+        <div id="ops-unconfirmed-warning"></div>
+        <div class="effective-banner" id="ops-capacity-banner"></div>
+        <div class="grid-4" id="ops-limits-grid"></div>
+      </div>
+
+      <div class="grid-2-eq">
+        <div class="panel">
+          <h2 class="panel-title">
+            Equipment Size Ceiling &amp; Active Party Summary
+            <span class="panel-note">Sized buoyancy aids (In service only) and active boarding count</span>
+          </h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Size</th>
+                  <th>In Service</th>
+                  <th>Awaiting Inspection</th>
+                  <th>Out of Service</th>
+                  <th>Assigned</th>
+                  <th>Remaining</th>
+                </tr>
+              </thead>
+              <tbody id="ops-equipment-tbody"></tbody>
+            </table>
+          </div>
+          <div id="ops-pending-request-box" style="margin-top: 12px;"></div>
+        </div>
+
+        <div>
+          <div class="panel">
+            <h2 class="panel-title">
+              Record Operations Manager Decision
+              <span class="panel-note">Required for unconfirmed inputs or near-ceiling decisions</span>
+            </h2>
+            <div id="ops-decision-feedback"></div>
+            <form id="ops-decision-form" onsubmit="handleRecordOpsDecision(event)" novalidate>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="ops-decision-by">Named Operations manager *</label>
+                  <input type="text" id="ops-decision-by" value="Maya Chen (Operations Manager)" />
+                </div>
+                <div class="form-group">
+                  <label for="ops-decision-time">Time of decision</label>
+                  <input type="text" id="ops-decision-time" readonly style="background: #f1f5f9;" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Decision outcome *</label>
+                <div class="outcome-group-2" role="radiogroup" aria-label="Operations Manager Decision Outcome">
+                  <div class="outcome-option" id="ops-outcome-Approve" onclick="selectOpsOutcome('Approve')">Approve booking / proceed</div>
+                  <div class="outcome-option" id="ops-outcome-Hold" onclick="selectOpsOutcome('Hold')">Hold pending verification</div>
+                  <div class="outcome-option" id="ops-outcome-Cap" onclick="selectOpsOutcome('Cap')">Hold ceiling / decline addition</div>
+                  <div class="outcome-option" id="ops-outcome-Reassign" onclick="selectOpsOutcome('Reassign')">Reassign guide / equipment</div>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="ops-decision-reason">Reason in your own words * <span class="muted">(required; recorded with current capacity basis)</span></label>
+                <textarea id="ops-decision-reason" placeholder="Explain why you are approving, holding, capping, or reassigning capacity near the ceiling or with unconfirmed inputs..."></textarea>
+              </div>
+
+              <button type="submit" id="record-ops-decision-btn" class="btn btn-primary" style="width: 100%;">
+                Record Operations Manager Decision
+              </button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <h2 class="panel-title">
+              Operations Manager Decision History
+              <span class="panel-note" id="ops-history-count-label"></span>
+            </h2>
+            <div id="ops-history-container"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <script>
     const SIZES = ["S", "M", "L", "XL"];
+    const AID_STATUSES = ["In service", "Awaiting inspection", "Out of service"];
+    const CURRENT_WAIVER_VERSION = "v4.2";
 
-    function makeWaiver(signedBy, signedAt, ecName, ecPhone, guardianName = "", guardianRelationship = "") {
-      return { signedBy, signedAt, guardianName, guardianRelationship, emergencyContactName: ecName, emergencyContactPhone: ecPhone };
+    function makeWaiver(signedBy, signedAt, ecName, ecPhone, guardianName = "", guardianRelationship = "", version = CURRENT_WAIVER_VERSION) {
+      return {
+        signedBy,
+        signedAt,
+        guardianName,
+        guardianRelationship,
+        emergencyContactName: ecName,
+        emergencyContactPhone: ecPhone,
+        version
+      };
     }
 
     function createInitialState() {
@@ -409,7 +590,18 @@
         currentRole: "staff",
         selectedWaiverParticipantId: "P-01",
         selectedOutcome: "",
-        waiverVerificationUnreachable: false,
+        selectedOpsOutcome: "",
+        waiverServiceNotAnswering: false,
+        lastGoodWaiverCheck: "Sat 8:30 AM",
+
+        unverifiableLimits: {
+          guide: false,
+          equipment: false,
+          vehicle: false,
+          safety: false
+        },
+
+        pendingOpsEscalation: null,
 
         departure: {
           id: "D-5102",
@@ -421,61 +613,78 @@
           guides: [
             {
               id: "S-014", name: "Jake Morrison", role: "Lead guide",
-              certName: "Raft Guide IV + Swiftwater Rescue", expiresOn: "2027-04-15",
-              validForDeparture: true, statusNote: "Certification valid (expires 2027-04-15)"
+              certName: "Raft Guide IV + Swiftwater Rescue", expiresOn: "2027-04-15"
             },
             {
               id: "S-022", name: "Marcus Okafor", role: "Assistant guide",
-              certName: "Raft Guide III", expiresOn: "2026-07-17",
-              validForDeparture: false, statusNote: "Certification expired 2026-07-17 (the day BEFORE departure)"
+              certName: "Raft Guide III", expiresOn: "2026-07-17"
             }
           ]
         },
 
-        // Buoyancy aids in service: S 3, M 5, L 4, XL 2; plus 1 extra L pulled for inspection
-        equipmentBySize: {
-          S:  { inService: 3, pulled: 0 },
-          M:  { inService: 5, pulled: 0 },
-          L:  { inService: 4, pulled: 1 },
-          XL: { inService: 2, pulled: 0 }
-        },
-
-        bookings: [
-          { id: "BRAT-248801", bookerName: "Alex Baxley", bookerIsMinorGuardian: false },
-          { id: "BRAT-248802", bookerName: "Jordan Hayes", bookerIsMinorGuardian: false },
-          { id: "BRAT-248803", bookerName: "Dev Nair", bookerIsMinorGuardian: false },
-          { id: "BRAT-248804", bookerName: "Rachel Kim", bookerIsMinorGuardian: false }
+        // 15 individual buoyancy aids: 14 In service (S:3, M:5, L:4, XL:2), 1 Size L Awaiting inspection
+        buoyancyAids: [
+          { id: "BA-S-01", size: "S", status: "In service" },
+          { id: "BA-S-02", size: "S", status: "In service" },
+          { id: "BA-S-03", size: "S", status: "In service" },
+          { id: "BA-M-01", size: "M", status: "In service" },
+          { id: "BA-M-02", size: "M", status: "In service" },
+          { id: "BA-M-03", size: "M", status: "In service" },
+          { id: "BA-M-04", size: "M", status: "In service" },
+          { id: "BA-M-05", size: "M", status: "In service" },
+          { id: "BA-L-01", size: "L", status: "In service" },
+          { id: "BA-L-02", size: "L", status: "In service" },
+          { id: "BA-L-03", size: "L", status: "In service" },
+          { id: "BA-L-04", size: "L", status: "In service" },
+          { id: "BA-L-05", size: "L", status: "Awaiting inspection" },
+          { id: "BA-XL-01", size: "XL", status: "In service" },
+          { id: "BA-XL-02", size: "XL", status: "In service" }
         ],
 
-        // 11 participants across 4 bookings (S:2, M:4, L:3, XL:2 — both XLs assigned):
-        // - P-01 Alex Baxley: adult with no waiver completed
-        // - P-04 Liam Torres: 15-year-old whose consent was given by booker (Jordan Hayes), not guardian
-        // - P-07 Priya Nair: emergency contact is Dev Nair (another person on same booking BRAT-248803)
-        // - Other 8 participants: fully cleared
+        bookings: [
+          { id: "BRAT-248801", bookerName: "Alex Baxley" },
+          { id: "BRAT-248802", bookerName: "Jordan Hayes" },
+          { id: "BRAT-248803", bookerName: "Dev Nair" },
+          { id: "BRAT-248804", bookerName: "Rachel Kim" }
+        ],
+
+        // 11 participants across 4 bookings (S:2, M:4, L:3, XL:2):
+        // - P-01 Alex Baxley: adult with no waiver
+        // - P-04 Liam Torres: minor (DOB 2011-03-14 -> age 15 on 2026-07-18), consent given by non-guardian booker Jordan Hayes
+        // - P-06 Owen Carter: adult with outdated v4.1 waiver
+        // - P-07 Priya Nair: emergency contact Dev Nair (another participant on same departure, BR5)
+        // - Other 7 participants: cleared with v4.2 waivers
         participants: [
-          { id: "P-01", name: "Alex Baxley",   age: 34, size: "L",  bookingId: "BRAT-248801", waiver: null },
-          { id: "P-02", name: "Hannah Brooks", age: 32, size: "M",  bookingId: "BRAT-248801", waiver: makeWaiver("Hannah Brooks", "Fri 7:12 PM", "Paula Brooks", "(555) 014-2201") },
-          { id: "P-03", name: "Samir Vance",   age: 35, size: "XL", bookingId: "BRAT-248801", waiver: makeWaiver("Samir Vance", "Fri 8:04 PM", "Nadia Vance", "(555) 018-8830") },
-          { id: "P-04", name: "Liam Torres",   age: 15, size: "S",  bookingId: "BRAT-248802", waiver: makeWaiver("Jordan Hayes", "Fri 3:40 PM", "Elena Torres", "(555) 019-3402", "Jordan Hayes", "Booker (not parent/guardian)") },
-          { id: "P-05", name: "Maya Lin",      age: 27, size: "S",  bookingId: "BRAT-248802", waiver: makeWaiver("Maya Lin", "Thu 2:22 PM", "David Lin", "(555) 016-1190") },
-          { id: "P-06", name: "Owen Carter",   age: 29, size: "M",  bookingId: "BRAT-248802", waiver: makeWaiver("Owen Carter", "Thu 3:10 PM", "Claire Carter", "(555) 017-4410") },
-          { id: "P-07", name: "Priya Nair",    age: 29, size: "M",  bookingId: "BRAT-248803", waiver: makeWaiver("Priya Nair", "Fri 11:34 AM", "Dev Nair", "(555) 012-9004") },
-          { id: "P-08", name: "Dev Nair",      age: 31, size: "XL", bookingId: "BRAT-248803", waiver: makeWaiver("Dev Nair", "Fri 11:30 AM", "Rohan Nair", "(555) 013-0045") },
-          { id: "P-09", name: "Tessa Morales", age: 28, size: "L",  bookingId: "BRAT-248803", waiver: makeWaiver("Tessa Morales", "Fri 12:05 PM", "Carlos Morales", "(555) 015-5521") },
-          { id: "P-10", name: "Rachel Kim",    age: 41, size: "M",  bookingId: "BRAT-248804", waiver: makeWaiver("Rachel Kim", "Wed 9:45 AM", "Daniel Kim", "(555) 011-2098") },
-          { id: "P-11", name: "Benjamin Cole", age: 43, size: "L",  bookingId: "BRAT-248804", waiver: makeWaiver("Benjamin Cole", "Wed 10:02 AM", "Grace Cole", "(555) 011-8743") }
+          { id: "P-01", name: "Alex Baxley",   dob: "1992-04-10", size: "L",  bookingId: "BRAT-248801", waiver: null, boardingDecision: null },
+          { id: "P-02", name: "Hannah Brooks", dob: "1994-06-21", size: "M",  bookingId: "BRAT-248801", waiver: makeWaiver("Hannah Brooks", "Fri 7:12 PM", "Paula Brooks", "(555) 014-2201", "", "", "v4.2"), boardingDecision: null },
+          { id: "P-03", name: "Samir Vance",   dob: "1991-02-08", size: "XL", bookingId: "BRAT-248801", waiver: makeWaiver("Samir Vance", "Fri 8:04 PM", "Nadia Vance", "(555) 018-8830", "", "", "v4.2"), boardingDecision: null },
+          { id: "P-04", name: "Liam Torres",   dob: "2011-03-14", size: "S",  bookingId: "BRAT-248802", waiver: makeWaiver("Jordan Hayes", "Fri 3:40 PM", "Elena Torres", "(555) 019-3402", "Jordan Hayes", "Booker (not parent or legal guardian)", "v4.2"), boardingDecision: null },
+          { id: "P-05", name: "Maya Lin",      dob: "1999-05-19", size: "S",  bookingId: "BRAT-248802", waiver: makeWaiver("Maya Lin", "Thu 2:22 PM", "David Lin", "(555) 016-1190", "", "", "v4.2"), boardingDecision: null },
+          { id: "P-06", name: "Owen Carter",   dob: "1997-01-30", size: "M",  bookingId: "BRAT-248802", waiver: makeWaiver("Owen Carter", "Thu 3:10 PM", "Claire Carter", "(555) 017-4410", "", "", "v4.1"), boardingDecision: null },
+          { id: "P-07", name: "Priya Nair",    dob: "1997-07-02", size: "M",  bookingId: "BRAT-248803", waiver: makeWaiver("Priya Nair", "Fri 11:34 AM", "Dev Nair", "(555) 012-9004", "", "", "v4.2"), boardingDecision: null },
+          { id: "P-08", name: "Dev Nair",      dob: "1995-03-25", size: "XL", bookingId: "BRAT-248803", waiver: makeWaiver("Dev Nair", "Fri 11:30 AM", "Rohan Nair", "(555) 013-0045", "", "", "v4.2"), boardingDecision: null },
+          { id: "P-09", name: "Tessa Morales", dob: "1998-06-11", size: "L",  bookingId: "BRAT-248803", waiver: makeWaiver("Tessa Morales", "Fri 12:05 PM", "Carlos Morales", "(555) 015-5521", "", "", "v4.2"), boardingDecision: null },
+          { id: "P-10", name: "Rachel Kim",    dob: "1985-04-04", size: "M",  bookingId: "BRAT-248804", waiver: makeWaiver("Rachel Kim", "Wed 9:45 AM", "Daniel Kim", "(555) 011-2098", "", "", "v4.2"), boardingDecision: null },
+          { id: "P-11", name: "Benjamin Cole", dob: "1983-05-29", size: "L",  bookingId: "BRAT-248804", waiver: makeWaiver("Benjamin Cole", "Wed 10:02 AM", "Grace Cole", "(555) 011-8743", "", "", "v4.2"), boardingDecision: null }
+        ],
+
+        peopleToAdd: [
+          { name: "", dob: "", size: "S" }
         ],
 
         decisionHistory: [
           {
             id: "DEC-01",
+            recordType: "Departure decision",
             decidedBy: "Jake Morrison (Lead Guide)",
             decidedAt: "Sat 8:35 AM",
             outcome: "Delay",
-            reason: "Holding check-in at base for 25 minutes while Reservations contacts Liam Torres's parent for guardian signature, asks Alex Baxley to sign waiver, and checks assistant guide coverage.",
+            reason: "Holding check-in at base for 25 minutes while Reservations collects Alex Baxley's waiver, updates Owen Carter's v4.1 waiver to v4.2, obtains guardian consent for Liam Torres, and checks certified assistant guide coverage.",
             basisSummary: "Guide certifications: Unmet · Guide-to-participant ratio: Unmet · Waivers and guardian consent: Unmet · Equipment (sized buoyancy aids): Met · Vehicle seats: Met — Flagged when recorded: Guide certifications (Unmet), Guide-to-participant ratio (Unmet), Waivers and guardian consent (Unmet)."
           }
-        ]
+        ],
+
+        opsDecisionHistory: []
       };
     }
 
@@ -490,7 +699,7 @@
     }
 
     function getBookingById(bookingId) {
-      return state.bookings.find(b => b.id === bookingId);
+      return state.bookings.find(b => b.id.toLowerCase() === (bookingId || "").trim().toLowerCase());
     }
 
     function formatNowTime() {
@@ -498,41 +707,121 @@
       return now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + " (" + now.toLocaleDateString() + ")";
     }
 
-    function getAssignedCountsBySize() {
-      const counts = { S: 0, M: 0, L: 0, XL: 0 };
-      for (const p of state.participants) {
-        if (counts[p.size] !== undefined) counts[p.size] += 1;
+    function isGuideCertValidOnDeparture(guide) {
+      // Valid only if certification expires strictly after departure date (conservative default per FR-02 AC2 / BR1)
+      return Boolean(guide.expiresOn) && guide.expiresOn > state.departure.departureDate;
+    }
+
+    function getAgeOnDepartureDate(dobStr) {
+      if (!dobStr || !/^\d{4}-\d{2}-\d{2}$/.test(dobStr)) return null;
+      const [by, bm, bd] = dobStr.split("-").map(Number);
+      const [dy, dm, dd] = state.departure.departureDate.split("-").map(Number);
+      let age = dy - by;
+      if (dm < bm || (dm === bm && dd < bd)) age -= 1;
+      return age;
+    }
+
+    function getActiveParticipants() {
+      // Participants marked "Do not board" stay off the departure
+      return state.participants.filter(p => !(p.boardingDecision && p.boardingDecision.outcome === "Do not board"));
+    }
+
+    function getEquipmentCountsBySize() {
+      const stats = {};
+      for (const sz of SIZES) {
+        stats[sz] = { inService: 0, awaitingInspection: 0, outOfService: 0, assigned: 0 };
       }
-      return counts;
+      for (const aid of state.buoyancyAids) {
+        if (!stats[aid.size]) continue;
+        if (aid.status === "In service") stats[aid.size].inService += 1;
+        else if (aid.status === "Awaiting inspection") stats[aid.size].awaitingInspection += 1;
+        else if (aid.status === "Out of service") stats[aid.size].outOfService += 1;
+      }
+      for (const p of getActiveParticipants()) {
+        if (stats[p.size]) stats[p.size].assigned += 1;
+      }
+      return stats;
     }
 
     function getCapacitySnapshot() {
-      const totalServiceableEquipment = SIZES.reduce((sum, sz) => sum + state.equipmentBySize[sz].inService, 0);
-      const totalPulledEquipment = SIZES.reduce((sum, sz) => sum + state.equipmentBySize[sz].pulled, 0);
-      const rosteredGuideCount = state.departure.guides.length;
-      const validGuideCount = state.departure.guides.filter(g => g.validForDeparture).length;
-      const guideCapacity = rosteredGuideCount * state.departure.sampleRatioPerGuide;
-      const certifiedGuideCapacity = validGuideCount * state.departure.sampleRatioPerGuide;
+      const eqBySize = getEquipmentCountsBySize();
+      const totalInService = SIZES.reduce((sum, sz) => sum + eqBySize[sz].inService, 0);
+      const totalAwaiting = SIZES.reduce((sum, sz) => sum + eqBySize[sz].awaitingInspection, 0);
+      const totalOutOfService = SIZES.reduce((sum, sz) => sum + eqBySize[sz].outOfService, 0);
+
+      const validGuides = state.departure.guides.filter(isGuideCertValidOnDeparture);
+      const excludedGuides = state.departure.guides.filter(g => !isGuideCertValidOnDeparture(g));
+      const guideCapacity = validGuides.length * state.departure.sampleRatioPerGuide;
       const vehicleSeats = state.departure.vehicle.participantSeats;
       const safetyMaximum = state.departure.safetyMaximum;
 
+      const excludedNotes = excludedGuides.map(g =>
+        `${g.name} (${g.role}, ${g.certName}): excluded — certification expired ${g.expiresOn} (before departure ${state.departure.departureDate})`
+      );
+
       const limits = [
-        { key: "guide", name: "Guide capacity", value: guideCapacity, detail: `${rosteredGuideCount} rostered × ${state.departure.sampleRatioPerGuide} (sample ratio) · Note: 1 assistant cert expired` },
-        { key: "equipment", name: "Serviceable equipment", value: totalServiceableEquipment, detail: `Buoyancy aids in service (${totalPulledEquipment} pulled for inspection)` },
-        { key: "vehicle", name: "Vehicle seats", value: vehicleSeats, detail: `${state.departure.vehicle.name} participant seats` },
-        { key: "safety", name: "Safety maximum", value: safetyMaximum, detail: "Departure safety cap" }
+        {
+          key: "guide",
+          name: "Guide capacity",
+          value: guideCapacity,
+          unverifiable: state.unverifiableLimits.guide,
+          detail: `${validGuides.length} valid certified guide${validGuides.length === 1 ? "" : "s"} × ${state.departure.sampleRatioPerGuide} (sample ratio)`,
+          excludedNotes
+        },
+        {
+          key: "equipment",
+          name: "Serviceable equipment",
+          value: totalInService,
+          unverifiable: state.unverifiableLimits.equipment,
+          detail: `In service only (${totalAwaiting} awaiting inspection, ${totalOutOfService} out of service)`,
+          excludedNotes: []
+        },
+        {
+          key: "vehicle",
+          name: "Vehicle seats",
+          value: vehicleSeats,
+          unverifiable: state.unverifiableLimits.vehicle,
+          detail: `${state.departure.vehicle.name} participant seats`,
+          excludedNotes: []
+        },
+        {
+          key: "safety",
+          name: "Safety maximum",
+          value: safetyMaximum,
+          unverifiable: state.unverifiableLimits.safety,
+          detail: "Departure safety cap",
+          excludedNotes: []
+        }
       ];
 
-      const effectiveCapacity = Math.min(...limits.map(l => l.value));
-      const bindingLimits = limits.filter(l => l.value === effectiveCapacity);
-      const bookedCount = state.participants.length;
-      const remainingTotal = effectiveCapacity - bookedCount;
+      const unverifiableList = limits.filter(l => l.unverifiable);
+      const isUnconfirmed = unverifiableList.length > 0;
+      const activeParticipants = getActiveParticipants();
+      const bookedCount = activeParticipants.length;
+      const offDepartureCount = state.participants.length - bookedCount;
+
+      const effectiveCapacity = isUnconfirmed ? null : Math.min(...limits.map(l => l.value));
+      const bindingLimits = isUnconfirmed ? [] : limits.filter(l => l.value === effectiveCapacity);
+      const remainingTotal = isUnconfirmed ? null : (effectiveCapacity - bookedCount);
 
       return {
-        limits, effectiveCapacity, bindingLimits, bookedCount, remainingTotal,
-        totalServiceableEquipment, totalPulledEquipment,
-        rosteredGuideCount, validGuideCount, guideCapacity, certifiedGuideCapacity,
-        vehicleSeats, safetyMaximum
+        limits,
+        unverifiableList,
+        isUnconfirmed,
+        effectiveCapacity,
+        bindingLimits,
+        bookedCount,
+        offDepartureCount,
+        remainingTotal,
+        eqBySize,
+        totalInService,
+        totalAwaiting,
+        totalOutOfService,
+        validGuides,
+        excludedGuides,
+        guideCapacity,
+        vehicleSeats,
+        safetyMaximum
       };
     }
 
@@ -547,91 +836,177 @@
           if (other.bookingId === bookingId) {
             return { type: "same_booking", other, message: `Emergency contact "${other.name}" is another participant on the same booking (${bookingId}) — violates BR5.` };
           }
-          return { type: "same_trip", other, message: `Emergency contact "${other.name}" is booked on this same trip (Booking ${other.bookingId}) — violates BR5.` };
+          return { type: "same_trip", other, message: `Emergency contact "${other.name}" is another participant on this same departure (Booking ${other.bookingId}) — violates BR5.` };
         }
       }
       return null;
     }
 
     function evaluateParticipantClearance(participant) {
-      const booking = getBookingById(participant.bookingId);
-      const isMinor = participant.age < 18;
+      // Rule 7: When waiver service is not answering, every waiver shows "Unverified as of last good check" and none shows complete
+      if (state.waiverServiceNotAnswering) {
+        return {
+          cleared: false,
+          status: "Unverified",
+          badgeClass: "badge-unverified",
+          badgeText: "Unverified as of last good check",
+          reason: `Unverified as of last good check (${state.lastGoodWaiverCheck}) — waiver service not answering`
+        };
+      }
+
+      // Rule 5: Judge age on departure date; if DOB unknown -> Unverified, never as an adult
+      const ageOnDep = getAgeOnDepartureDate(participant.dob);
+      if (ageOnDep === null) {
+        return {
+          cleared: false,
+          status: "Unverified",
+          badgeClass: "badge-unverified",
+          badgeText: "Unverified",
+          reason: "Date of birth unknown — participant is Unverified (never treated as an adult)"
+        };
+      }
+
+      const isMinor = ageOnDep < 18;
       if (!participant.waiver) {
-        return { cleared: false, badgeText: "Not cleared to board", reason: "No waiver completed" };
+        return {
+          cleared: false,
+          status: "Not cleared",
+          badgeClass: "badge-unmet",
+          badgeText: "Not cleared to board",
+          reason: "No waiver completed"
+        };
       }
 
       const w = participant.waiver;
+
+      // Rule 6: Check waiver version against current v4.2
+      if (w.version !== CURRENT_WAIVER_VERSION) {
+        return {
+          cleared: false,
+          status: "Outdated",
+          badgeClass: "badge-unmet",
+          badgeText: "Outdated — Not cleared",
+          reason: `Waiver version ${w.version || "unknown"} is outdated (current version is ${CURRENT_WAIVER_VERSION})`
+        };
+      }
+
+      // Rule 8: Minor requires Parent or Legal guardian consent (whether or not they made the booking); non-guardian booker does not count
       if (isMinor) {
         const hasValidGuardianRole = w.guardianRelationship === "Parent" || w.guardianRelationship === "Legal guardian";
-        const signedByNonGuardianBooker = !hasValidGuardianRole || (booking && !booking.bookerIsMinorGuardian && normalizeName(w.guardianName) === normalizeName(booking.bookerName));
-        if (!w.guardianName || signedByNonGuardianBooker) {
-          const signerLabel = w.guardianName || (booking ? booking.bookerName : "booker");
-          return { cleared: false, badgeText: "Not cleared to board", reason: `Under 18: consent given by booker (${signerLabel}), not a parent or legal guardian` };
+        if (!w.guardianName || !hasValidGuardianRole) {
+          const signerLabel = w.guardianName || w.signedBy || "booker";
+          return {
+            cleared: false,
+            status: "Not cleared",
+            badgeClass: "badge-unmet",
+            badgeText: "Not cleared to board",
+            reason: `Under 18 on departure date (age ${ageOnDep}): consent by ${signerLabel} (${w.guardianRelationship || "booker"}) does not count; parent or legal guardian consent required`
+          };
+        }
+      } else {
+        // Rule 8: Adult participant signs their own waiver
+        if (normalizeName(w.signedBy) !== normalizeName(participant.name)) {
+          return {
+            cleared: false,
+            status: "Not cleared",
+            badgeClass: "badge-unmet",
+            badgeText: "Not cleared to board",
+            reason: `Adult participant must sign their own waiver (signed by "${w.signedBy || "blank"}", expected "${participant.name}")`
+          };
         }
       }
 
       if (!w.emergencyContactName || !w.emergencyContactPhone) {
-        return { cleared: false, badgeText: "Not cleared to board", reason: "Missing emergency contact details" };
+        return {
+          cleared: false,
+          status: "Not cleared",
+          badgeClass: "badge-unmet",
+          badgeText: "Not cleared to board",
+          reason: "Missing emergency contact details"
+        };
       }
 
       const ecConflict = findEmergencyContactConflict(participant.id, participant.bookingId, w.emergencyContactName);
       if (ecConflict) {
-        return { cleared: false, badgeText: "Not cleared to board", reason: ecConflict.message };
+        return {
+          cleared: false,
+          status: "Not cleared",
+          badgeClass: "badge-unmet",
+          badgeText: "Not cleared to board",
+          reason: ecConflict.message
+        };
       }
 
       return {
         cleared: true,
+        status: "Cleared",
+        badgeClass: "badge-met",
         badgeText: "Cleared to board",
-        reason: isMinor ? `Waiver v4.2 + guardian consent (${w.guardianName}, ${w.guardianRelationship})` : `Waiver v4.2 on file (${w.signedAt})`
+        reason: isMinor
+          ? `Waiver ${w.version} + ${w.guardianRelationship.toLowerCase()} consent (${w.guardianName})`
+          : `Waiver ${w.version} signed by participant (${w.signedAt})`
       };
     }
 
     function evaluateReadinessItems() {
       const cap = getCapacitySnapshot();
-      const assignedBySize = getAssignedCountsBySize();
 
-      const expiredGuides = state.departure.guides.filter(g => !g.validForDeparture);
       const certItem = {
         title: "Guide certifications",
-        status: expiredGuides.length === 0 ? "Met" : "Unmet",
-        details: state.departure.guides.map(g => `${g.name} (${g.role}, ${g.certName}): ${g.statusNote}`)
-      };
-
-      const ratioMet = cap.bookedCount <= cap.certifiedGuideCapacity;
-      const ratioItem = {
-        title: "Guide-to-participant ratio",
-        status: ratioMet ? "Met" : "Unmet",
+        status: state.unverifiableLimits.guide ? "Unverified" : (cap.excludedGuides.length === 0 ? "Met" : "Unmet"),
         details: [
-          `${cap.bookedCount} booked participants · Sample ratio: ${state.departure.sampleRatioPerGuide} participants per guide.`,
-          `${cap.rosteredGuideCount} guides rostered (${cap.guideCapacity} nominal capacity), but only ${cap.validGuideCount} guide holds a valid certification for departure date (${cap.certifiedGuideCapacity} certified capacity${ratioMet ? "" : ` — exceeded by ${cap.bookedCount - cap.certifiedGuideCapacity}`}).`
+          ...(state.unverifiableLimits.guide ? ["Guide capacity / certification input marked \"Cannot verify\" — Unverified."] : []),
+          ...state.departure.guides.map(g => {
+            const valid = isGuideCertValidOnDeparture(g);
+            return `${g.name} (${g.role}, ${g.certName}): ${valid ? `Valid on ${state.departure.departureDate} (expires ${g.expiresOn})` : `EXPIRED ${g.expiresOn} (excluded from guide capacity)`}`;
+          })
         ]
       };
 
-      const evaluations = state.participants.map(p => ({ participant: p, eval: evaluateParticipantClearance(p) }));
+      const ratioMet = !state.unverifiableLimits.guide && cap.bookedCount <= cap.guideCapacity;
+      const ratioItem = {
+        title: "Guide-to-participant ratio",
+        status: state.unverifiableLimits.guide ? "Unverified" : (ratioMet ? "Met" : "Unmet"),
+        details: state.unverifiableLimits.guide
+          ? ["Guide capacity marked \"Cannot verify\" — ratio cannot be verified."]
+          : [
+              `${cap.bookedCount} active participant${cap.bookedCount === 1 ? "" : "s"} on departure${cap.offDepartureCount > 0 ? ` (${cap.offDepartureCount} marked Do not board)` : ""} · Sample ratio: ${state.departure.sampleRatioPerGuide} per valid guide.`,
+              `${cap.validGuides.length} valid guide${cap.validGuides.length === 1 ? "" : "s"} (${cap.guideCapacity} certified capacity${ratioMet ? "" : ` — exceeded by ${cap.bookedCount - cap.guideCapacity}`}).`,
+              ...cap.excludedGuides.map(g => `Excluded: ${g.name} (${g.certName} expired ${g.expiresOn}).`)
+            ]
+      };
+
+      const activeParticipants = getActiveParticipants();
+      const evaluations = activeParticipants.map(p => ({ participant: p, eval: evaluateParticipantClearance(p) }));
       const uncleared = evaluations.filter(x => !x.eval.cleared);
-      const clearedCount = evaluations.length - uncleared.length;
+      const cleared = evaluations.filter(x => x.eval.cleared);
 
       let waiverItem;
-      if (state.waiverVerificationUnreachable) {
+      if (state.waiverServiceNotAnswering) {
         waiverItem = {
           title: "Waivers and guardian consent",
           status: "Unverified",
           details: [
-            "Online Waiver Service unreachable / cannot be verified right now — checklist item is NOT marked complete.",
-            `Last local snapshot had ${clearedCount} of ${evaluations.length} cleared and ${uncleared.length} flagged "Not cleared to board":`,
-            ...uncleared.map(u => `${u.participant.name} (Age ${u.participant.age}, ${u.participant.bookingId}) — Not cleared to board: ${u.eval.reason}`)
+            `Online Waiver Service not answering — every waiver on the departure is Unverified as of last good check (${state.lastGoodWaiverCheck}), and none is shown as complete.`,
+            ...evaluations.map(x => `${x.participant.name}: Unverified as of last good check (${state.lastGoodWaiverCheck})${x.participant.boardingDecision ? ` · Lead guide: ${x.participant.boardingDecision.outcome}` : ""}`)
           ]
         };
       } else {
+        const hasUnverifiedDob = uncleared.some(u => u.eval.status === "Unverified");
+        const hasUnmet = uncleared.some(u => u.eval.status !== "Unverified");
+        const wStatus = uncleared.length === 0 ? "Met" : (hasUnmet ? "Unmet" : (hasUnverifiedDob ? "Unverified" : "Unmet"));
         waiverItem = {
           title: "Waivers and guardian consent",
-          status: uncleared.length === 0 ? "Met" : "Unmet",
+          status: wStatus,
           details: uncleared.length === 0
-            ? [`All ${evaluations.length} booked participants have valid waivers, guardian consent (where under 18), and valid off-trip emergency contacts.`]
+            ? [`All ${evaluations.length} active participants have current (${CURRENT_WAIVER_VERSION}) waivers, valid consent, and off-departure emergency contacts.`]
             : [
-                `${clearedCount} of ${evaluations.length} cleared · ${uncleared.length} flagged "Not cleared to board":`,
-                ...uncleared.map(u => `${u.participant.name} (Age ${u.participant.age}, ${u.participant.bookingId}) — Not cleared to board: ${u.eval.reason}`),
-                `Cleared (${clearedCount}): ${evaluations.filter(x => x.eval.cleared).map(x => x.participant.name).join(", ")}`
+                `${cleared.length} of ${evaluations.length} cleared · ${uncleared.length} not cleared / unverified:`,
+                ...uncleared.map(u => {
+                  const bd = u.participant.boardingDecision ? ` [Lead guide decision: ${u.participant.boardingDecision.outcome}]` : "";
+                  return `${u.participant.name} (${u.participant.bookingId}) — ${u.eval.badgeText}: ${u.eval.reason}${bd}`;
+                }),
+                ...(cleared.length > 0 ? [`Cleared (${cleared.length}): ${cleared.map(x => x.participant.name).join(", ")}`] : [])
               ]
         };
       }
@@ -639,27 +1014,30 @@
       const sizeShortfalls = [];
       const sizeBreakdownParts = [];
       for (const sz of SIZES) {
-        const inSvc = state.equipmentBySize[sz].inService;
-        const pulled = state.equipmentBySize[sz].pulled;
-        const used = assignedBySize[sz];
-        sizeBreakdownParts.push(`${sz}: ${used}/${inSvc} assigned${pulled > 0 ? ` (+${pulled} pulled for inspection)` : ""}`);
-        if (used > inSvc) sizeShortfalls.push(`Size ${sz} shortfall: ${used} assigned vs ${inSvc} serviceable (${used - inSvc} short)`);
+        const s = cap.eqBySize[sz];
+        sizeBreakdownParts.push(`${sz}: ${s.assigned}/${s.inService} in service${s.awaitingInspection > 0 ? ` (${s.awaitingInspection} awaiting insp.)` : ""}${s.outOfService > 0 ? ` (${s.outOfService} out of svc)` : ""}`);
+        if (s.assigned > s.inService) sizeShortfalls.push(`Size ${sz} shortfall: ${s.assigned} assigned vs ${s.inService} in service`);
       }
       const equipmentItem = {
         title: "Equipment (sized buoyancy aids)",
-        status: cap.bookedCount <= cap.totalServiceableEquipment && sizeShortfalls.length === 0 ? "Met" : "Unmet",
+        status: state.unverifiableLimits.equipment
+          ? "Unverified"
+          : (cap.bookedCount <= cap.totalInService && sizeShortfalls.length === 0 ? "Met" : "Unmet"),
         details: [
-          `${cap.bookedCount} assigned of ${cap.totalServiceableEquipment} serviceable buoyancy aids (${cap.totalPulledEquipment} pulled for inspection).`,
+          ...(state.unverifiableLimits.equipment ? ["Serviceable equipment marked \"Cannot verify\" — Unverified."] : []),
+          `${cap.bookedCount} assigned of ${cap.totalInService} In service (${cap.totalAwaiting} awaiting inspection, ${cap.totalOutOfService} out of service).`,
           `By size: ${sizeBreakdownParts.join(" · ")}`,
           ...sizeShortfalls
         ]
       };
 
-      const vehicleMet = cap.bookedCount <= cap.vehicleSeats;
+      const vehicleMet = !state.unverifiableLimits.vehicle && cap.bookedCount <= cap.vehicleSeats;
       const vehicleItem = {
         title: "Vehicle seats",
-        status: vehicleMet ? "Met" : "Unmet",
-        details: [`${state.departure.vehicle.name}: ${cap.bookedCount} of ${cap.vehicleSeats} participant seats assigned (${Math.max(0, cap.vehicleSeats - cap.bookedCount)} remaining${vehicleMet ? "" : `, exceeded by ${cap.bookedCount - cap.vehicleSeats}`}).`]
+        status: state.unverifiableLimits.vehicle ? "Unverified" : (vehicleMet ? "Met" : "Unmet"),
+        details: state.unverifiableLimits.vehicle
+          ? [`${state.departure.vehicle.name} seats marked "Cannot verify" — Unverified.`]
+          : [`${state.departure.vehicle.name}: ${cap.bookedCount} of ${cap.vehicleSeats} participant seats assigned (${Math.max(0, cap.vehicleSeats - cap.bookedCount)} remaining${vehicleMet ? "" : `, exceeded by ${cap.bookedCount - cap.vehicleSeats}`}).`]
       };
 
       return [certItem, ratioItem, waiverItem, equipmentItem, vehicleItem];
@@ -667,12 +1045,10 @@
 
     function switchRole(role) {
       state.currentRole = role;
-      document.getElementById("role-staff").classList.toggle("active", role === "staff");
-      document.getElementById("role-waiver").classList.toggle("active", role === "waiver");
-      document.getElementById("role-guide").classList.toggle("active", role === "guide");
-      document.getElementById("screen-staff").classList.toggle("hidden", role !== "staff");
-      document.getElementById("screen-waiver").classList.toggle("hidden", role !== "waiver");
-      document.getElementById("screen-guide").classList.toggle("hidden", role !== "guide");
+      for (const r of ["staff", "waiver", "guide", "ops"]) {
+        document.getElementById(`role-${r}`).classList.toggle("active", role === r);
+        document.getElementById(`screen-${r}`).classList.toggle("hidden", role !== r);
+      }
       clearTransientAlerts();
       renderAll();
     }
@@ -682,201 +1058,456 @@
       document.getElementById("equipment-feedback").innerHTML = "";
       document.getElementById("waiver-feedback").innerHTML = "";
       document.getElementById("decision-feedback").innerHTML = "";
+      document.getElementById("boarding-decision-feedback").innerHTML = "";
+      document.getElementById("ops-decision-feedback").innerHTML = "";
+    }
+
+    function toggleWaiverServiceDown() {
+      const isDown = document.getElementById("waiver-service-down-toggle").checked;
+      state.waiverServiceNotAnswering = isDown;
+      if (!isDown) {
+        state.lastGoodWaiverCheck = formatNowTime();
+      }
+      renderAll(false);
+    }
+
+    function toggleLimitUnverifiable(key, checked) {
+      state.unverifiableLimits[key] = checked;
+      renderAll(false);
+    }
+
+    function updateBuoyancyAidStatus(aidId, newStatus) {
+      const aid = state.buoyancyAids.find(a => a.id === aidId);
+      if (!aid) return;
+      const oldStatus = aid.status;
+      aid.status = newStatus;
+      const cap = getCapacitySnapshot();
+      const capText = cap.isUnconfirmed
+        ? `Effective capacity remains <strong>Unconfirmed</strong> (cannot verify: ${cap.unverifiableList.map(l => l.name).join(", ")})`
+        : `Effective capacity is immediately <strong>${cap.effectiveCapacity}</strong> (binding: ${cap.bindingLimits.map(b => b.name).join(" &amp; ")})`;
+      document.getElementById("equipment-feedback").innerHTML = `
+        <div class="alert ${newStatus === "In service" ? "alert-success" : "alert-warn"}">
+          Updated <strong>${escapeHtml(aid.id)}</strong> (Size ${aid.size}) from <em>${escapeHtml(oldStatus)}</em> to <strong>${escapeHtml(newStatus)}</strong>. Serviceable equipment (In service) is now <strong>${cap.totalInService}</strong>. ${capText}.
+        </div>`;
+      renderAll(false);
     }
 
     function resetDemoState() {
       const keepRole = state.currentRole;
       state = createInitialState();
       state.currentRole = keepRole;
-      document.getElementById("simulate-unverified-waivers").checked = false;
-      document.getElementById("add-participant-form").reset();
+      document.getElementById("waiver-service-down-toggle").checked = false;
+      document.getElementById("add-confirmation-number").value = state.bookings[0].id;
+      document.getElementById("add-booker-name").value = "";
       document.getElementById("decision-reason").value = "";
+      document.getElementById("ops-decision-reason").value = "";
       selectOutcome("");
+      selectOpsOutcome("");
       clearTransientAlerts();
       switchRole(keepRole);
     }
 
-    function pullEquipment(size) {
-      const pool = state.equipmentBySize[size];
-      if (!pool || pool.inService <= 0) return;
-      pool.inService -= 1;
-      pool.pulled += 1;
-      const cap = getCapacitySnapshot();
-      document.getElementById("equipment-feedback").innerHTML = `
-        <div class="alert alert-warn">
-          Pulled 1 size <strong>${size}</strong> buoyancy aid for inspection. Serviceable equipment is now <strong>${cap.totalServiceableEquipment}</strong>; effective capacity is immediately <strong>${cap.effectiveCapacity}</strong> (binding: ${cap.bindingLimits.map(b => b.name).join(" &amp;")}).
-        </div>`;
-      renderAll();
+    // --- Add Participant(s) by Confirmation Number ---
+    function handleBookingModeChange() {
+      const mode = document.getElementById("booking-mode").value;
+      document.getElementById("existing-booking-section").classList.toggle("hidden", mode !== "existing");
+      document.getElementById("new-booker-group").classList.toggle("hidden", mode !== "new");
+      if (mode === "existing") renderExistingPartyPreview();
     }
 
-    function returnEquipment(size) {
-      const pool = state.equipmentBySize[size];
-      if (!pool || pool.pulled <= 0) return;
-      pool.pulled -= 1;
-      pool.inService += 1;
-      const cap = getCapacitySnapshot();
-      document.getElementById("equipment-feedback").innerHTML = `
-        <div class="alert alert-success">
-          Returned 1 size <strong>${size}</strong> buoyancy aid to service. Serviceable equipment is now <strong>${cap.totalServiceableEquipment}</strong>; effective capacity is immediately <strong>${cap.effectiveCapacity}</strong> (binding: ${cap.bindingLimits.map(b => b.name).join(" &amp;")}).
-        </div>`;
-      renderAll();
+    function pickExistingBooking() {
+      const val = document.getElementById("quick-booking-select").value;
+      if (val) {
+        document.getElementById("add-confirmation-number").value = val;
+        renderExistingPartyPreview();
+      }
     }
 
-    function toggleNewBookerField() {
-      const bookingVal = document.getElementById("add-booking").value;
-      document.getElementById("new-booker-group").classList.toggle("hidden", bookingVal !== "__NEW__");
+    function renderExistingPartyPreview() {
+      const confInput = document.getElementById("add-confirmation-number").value.trim();
+      const previewEl = document.getElementById("existing-party-preview");
+      const booking = getBookingById(confInput);
+      if (!confInput) {
+        previewEl.className = "alert alert-info";
+        previewEl.innerHTML = `Enter an existing confirmation number (e.g., <strong>BRAT-248801</strong>) to view its current party.`;
+        return;
+      }
+      if (!booking) {
+        previewEl.className = "alert alert-warn";
+        previewEl.innerHTML = `Confirmation number <strong>${escapeHtml(confInput)}</strong> not found on Departure D-5102.`;
+        return;
+      }
+      const party = state.participants.filter(p => p.bookingId === booking.id);
+      const activeParty = party.filter(p => !(p.boardingDecision && p.boardingDecision.outcome === "Do not board"));
+      const addingCount = state.peopleToAdd.length;
+      previewEl.className = "alert alert-info";
+      previewEl.innerHTML = `
+        <strong>${escapeHtml(booking.id)}</strong> (Booker: ${escapeHtml(booking.bookerName)}) ·
+        Existing party: <strong>${activeParty.length}</strong> (${activeParty.map(p => `${escapeHtml(p.name)} [${p.size}]`).join(", ") || "none"})<br />
+        With <strong>${addingCount}</strong> person${addingCount === 1 ? "" : "s"} added: booking party becomes <strong>${activeParty.length + addingCount}</strong>.
+      `;
     }
 
-    function handleAddParticipant(event) {
+    function syncPeopleToAddFromDom() {
+      const rows = document.querySelectorAll(".person-entry");
+      if (rows.length === 0) return;
+      state.peopleToAdd = Array.from(rows).map(row => ({
+        name: row.querySelector(".person-name-input").value,
+        dob: row.querySelector(".person-dob-input").value,
+        size: row.querySelector(".person-size-input").value
+      }));
+    }
+
+    function addPersonEntryRow() {
+      syncPeopleToAddFromDom();
+      state.peopleToAdd.push({ name: "", dob: "", size: "S" });
+      renderPeopleToAddRows();
+      renderExistingPartyPreview();
+    }
+
+    function removePersonEntryRow(idx) {
+      syncPeopleToAddFromDom();
+      if (state.peopleToAdd.length <= 1) return;
+      state.peopleToAdd.splice(idx, 1);
+      renderPeopleToAddRows();
+      renderExistingPartyPreview();
+    }
+
+    function renderPeopleToAddRows() {
+      const container = document.getElementById("people-to-add-container");
+      container.innerHTML = state.peopleToAdd.map((person, idx) => `
+        <div class="person-entry" data-idx="${idx}">
+          <div class="person-entry-head">
+            <span>Person ${idx + 1}</span>
+            ${state.peopleToAdd.length > 1 ? `<button type="button" class="btn btn-sm" onclick="removePersonEntryRow(${idx})">Remove</button>` : ""}
+          </div>
+          <div class="form-group">
+            <label for="add-name-${idx}">Participant full name *</label>
+            <input type="text" id="add-name-${idx}" class="person-name-input" value="${escapeHtml(person.name)}" placeholder="e.g., Taylor Reed" />
+          </div>
+          <div class="form-row">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="add-dob-${idx}">Date of birth <span class="muted">(blank = unknown)</span></label>
+              <input type="date" id="add-dob-${idx}" class="person-dob-input" value="${escapeHtml(person.dob)}" />
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="add-size-${idx}">Buoyancy aid size *</label>
+              <select id="add-size-${idx}" class="person-size-input">
+                <option value="S" ${person.size === "S" ? "selected" : ""}>S (Small)</option>
+                <option value="M" ${person.size === "M" ? "selected" : ""}>M (Medium)</option>
+                <option value="L" ${person.size === "L" ? "selected" : ""}>L (Large)</option>
+                <option value="XL" ${person.size === "XL" ? "selected" : ""}>XL (Extra Large)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function handleAddParticipants(event) {
       event.preventDefault();
+      syncPeopleToAddFromDom();
       const feedbackEl = document.getElementById("booking-feedback");
-      const name = document.getElementById("add-name").value.trim();
-      const ageRaw = document.getElementById("add-age").value.trim();
-      const age = Number(ageRaw);
-      const size = document.getElementById("add-size").value;
-      const bookingChoice = document.getElementById("add-booking").value;
+      const mode = document.getElementById("booking-mode").value;
+      const confInput = document.getElementById("add-confirmation-number").value.trim();
       const newBookerName = document.getElementById("add-booker-name").value.trim();
 
-      if (!name || !ageRaw || Number.isNaN(age) || age < 1) {
-        feedbackEl.innerHTML = `<div class="alert alert-error">Please enter a valid participant name and age.</div>`;
-        return;
-      }
-      if (bookingChoice === "__NEW__" && !newBookerName) {
-        feedbackEl.innerHTML = `<div class="alert alert-error">Please enter the booker's full name for the new booking.</div>`;
-        return;
-      }
-
-      const cap = getCapacitySnapshot();
-      const assignedBySize = getAssignedCountsBySize();
-      const newTotalParticipants = cap.bookedCount + 1;
-      const blockingReasons = [];
-
-      for (const lim of cap.limits) {
-        if (newTotalParticipants > lim.value) {
-          blockingReasons.push(`<strong>${escapeHtml(lim.name)} limit (${lim.value})</strong> would be exceeded (${newTotalParticipants} participants requested)`);
+      let targetBooking = null;
+      if (mode === "existing") {
+        targetBooking = getBookingById(confInput);
+        if (!targetBooking) {
+          feedbackEl.innerHTML = `<div class="alert alert-error">Confirmation number "${escapeHtml(confInput || "(blank)")}" not found. Enter a valid confirmation number or switch to "Create new booking".</div>`;
+          return;
+        }
+      } else {
+        if (!newBookerName) {
+          feedbackEl.innerHTML = `<div class="alert alert-error">Please enter the booker's full name for the new booking.</div>`;
+          return;
         }
       }
 
-      const sizeInService = state.equipmentBySize[size].inService;
-      const sizeAssigned = assignedBySize[size];
-      const sizePulled = state.equipmentBySize[size].pulled;
-      if (sizeAssigned + 1 > sizeInService) {
-        const totalSeatNote = cap.remainingTotal > 0 ? ` (even though ${cap.remainingTotal} overall seat${cap.remainingTotal === 1 ? "" : "s"} remain)` : "";
-        blockingReasons.push(`<strong>Serviceable equipment — Size ${size}</strong> exhausted: ${sizeInService} in service, ${sizeAssigned} already assigned, 0 remaining${sizePulled > 0 ? ` (${sizePulled} pulled for inspection)` : ""}${totalSeatNote}`);
+      const cleanedPeople = state.peopleToAdd.map(p => ({
+        name: p.name.trim(),
+        dob: p.dob.trim(),
+        size: p.size
+      }));
+
+      for (let i = 0; i < cleanedPeople.length; i++) {
+        if (!cleanedPeople[i].name) {
+          feedbackEl.innerHTML = `<div class="alert alert-error">Please enter a full name for Person ${i + 1}.</div>`;
+          return;
+        }
       }
 
-      if (blockingReasons.length > 0) {
+      const cap = getCapacitySnapshot();
+      const addCount = cleanedPeople.length;
+      const existingPartyCount = targetBooking
+        ? getActiveParticipants().filter(p => p.bookingId === targetBooking.id).length
+        : 0;
+      const combinedPartyCount = existingPartyCount + addCount;
+      const newTotalParticipants = cap.bookedCount + addCount;
+
+      // Rule 3: If any capacity limit is marked "Cannot verify", effective capacity is Unconfirmed -> never show within capacity; require Operations manager decision
+      if (cap.isUnconfirmed) {
+        const missingNames = cap.unverifiableList.map(l => l.name).join(", ");
+        state.pendingOpsEscalation = {
+          bookingRef: targetBooking ? `${targetBooking.id} (existing party ${existingPartyCount} + ${addCount} added = ${combinedPartyCount})` : `New booking (${newBookerName}, ${addCount} added)`,
+          people: cleanedPeople,
+          missingInputs: missingNames,
+          requestedAt: formatNowTime()
+        };
         feedbackEl.innerHTML = `
-          <div class="alert alert-error">
-            <strong>Booking blocked — cannot confirm ${escapeHtml(name)}:</strong>
-            <ul style="margin: 6px 0 0 0; padding-left: 18px;">${blockingReasons.map(r => `<li>${r}</li>`).join("")}</ul>
+          <div class="alert alert-warn">
+            <strong>Effective capacity is Unconfirmed — booking cannot be shown as within capacity.</strong><br />
+            Missing / unverifiable input(s): <strong>${escapeHtml(missingNames)}</strong>.<br />
+            Party check: ${targetBooking ? `${escapeHtml(targetBooking.id)} existing party (${existingPartyCount}) + ${addCount} added = ${combinedPartyCount}` : `${addCount} new participant(s)`} (departure total would become ${newTotalParticipants}).<br />
+            A named <strong>Operations Manager</strong> must review and record a decision with a reason.
+            <div style="margin-top: 8px;">
+              <button type="button" class="btn btn-sm btn-warn-outline" onclick="switchRole('ops')">Open Operations Manager View</button>
+            </div>
           </div>`;
+        renderOpsScreen();
         return;
       }
 
-      let targetBookingId = bookingChoice;
-      if (bookingChoice === "__NEW__") {
-        targetBookingId = `BRAT-${248801 + state.bookings.length}`;
-        state.bookings.push({ id: targetBookingId, bookerName: newBookerName, bookerIsMinorGuardian: false });
+      // Check all 4 limits + per-size availability for existing party + all people added
+      const blockingReasons = [];
+      for (const lim of cap.limits) {
+        if (newTotalParticipants > lim.value) {
+          const extra = lim.key === "guide" && cap.excludedGuides.length > 0
+            ? ` (excludes ${cap.excludedGuides.map(g => `${g.name}, cert expired ${g.expiresOn}`).join("; ")})`
+            : "";
+          blockingReasons.push(`<strong>${escapeHtml(lim.name)} limit (${lim.value})</strong> would be exceeded: ${cap.bookedCount} currently on departure + ${addCount} added = ${newTotalParticipants}${extra}`);
+        }
       }
 
-      const newParticipantId = `P-${String(state.participants.length + 1).padStart(2, "0")}`;
-      state.participants.push({ id: newParticipantId, name, age, size, bookingId: targetBookingId, waiver: null });
-      state.selectedWaiverParticipantId = newParticipantId;
-      document.getElementById("add-name").value = "";
-      document.getElementById("add-age").value = "";
+      const requestedBySize = { S: 0, M: 0, L: 0, XL: 0 };
+      for (const p of cleanedPeople) requestedBySize[p.size] += 1;
+
+      for (const sz of SIZES) {
+        if (requestedBySize[sz] > 0) {
+          const s = cap.eqBySize[sz];
+          if (s.assigned + requestedBySize[sz] > s.inService) {
+            const rem = Math.max(0, s.inService - s.assigned);
+            const overallNote = cap.remainingTotal > 0 ? ` (even though ${cap.remainingTotal} overall seat${cap.remainingTotal === 1 ? "" : "s"} remain)` : "";
+            blockingReasons.push(`<strong>Serviceable equipment — Size ${sz}</strong> insufficient: ${s.inService} in service, ${s.assigned} assigned, ${rem} remaining, ${requestedBySize[sz]} requested${s.awaitingInspection > 0 ? ` (${s.awaitingInspection} awaiting inspection)` : ""}${s.outOfService > 0 ? ` (${s.outOfService} out of service)` : ""}${overallNote}`);
+          }
+        }
+      }
+
+      if (blockingReasons.length > 0) {
+        state.pendingOpsEscalation = {
+          bookingRef: targetBooking ? `${targetBooking.id} (existing party ${existingPartyCount} + ${addCount} added = ${combinedPartyCount})` : `New booking (${newBookerName}, ${addCount} added)`,
+          people: cleanedPeople,
+          missingInputs: null,
+          reasons: blockingReasons,
+          requestedAt: formatNowTime()
+        };
+        feedbackEl.innerHTML = `
+          <div class="alert alert-error">
+            <strong>Booking blocked — cannot confirm ${cleanedPeople.map(p => escapeHtml(p.name)).join(", ")}:</strong>
+            <div style="font-size: 12px; margin-top: 3px;">${targetBooking ? `Booking ${escapeHtml(targetBooking.id)}: existing party (${existingPartyCount}) + ${addCount} added = ${combinedPartyCount}.` : `New booking: ${addCount} added.`}</div>
+            <ul style="margin: 6px 0 0 0; padding-left: 18px;">${blockingReasons.map(r => `<li>${r}</li>`).join("")}</ul>
+          </div>`;
+        renderOpsScreen();
+        return;
+      }
+
+      let targetBookingId;
+      if (mode === "new") {
+        targetBookingId = `BRAT-${248801 + state.bookings.length}`;
+        state.bookings.push({ id: targetBookingId, bookerName: newBookerName });
+      } else {
+        targetBookingId = targetBooking.id;
+      }
+
+      let lastCreatedId = null;
+      for (const p of cleanedPeople) {
+        const newId = `P-${String(state.participants.length + 1).padStart(2, "0")}`;
+        state.participants.push({
+          id: newId,
+          name: p.name,
+          dob: p.dob || "",
+          size: p.size,
+          bookingId: targetBookingId,
+          waiver: null,
+          boardingDecision: null
+        });
+        lastCreatedId = newId;
+      }
+
+      state.selectedWaiverParticipantId = lastCreatedId;
+      state.peopleToAdd = [{ name: "", dob: "", size: "S" }];
+      state.pendingOpsEscalation = null;
       document.getElementById("add-booker-name").value = "";
 
       feedbackEl.innerHTML = `
         <div class="alert alert-success">
-          Confirmed <strong>${escapeHtml(name)}</strong> (Age ${age}, Size ${size}) on booking <strong>${escapeHtml(targetBookingId)}</strong>. Flagged "Not cleared to board" until their waiver is completed.
+          Confirmed <strong>${cleanedPeople.map(p => `${escapeHtml(p.name)} (${p.size})`).join(", ")}</strong> on <strong>${escapeHtml(targetBookingId)}</strong> (booking party is now <strong>${combinedPartyCount}</strong>).
+          ${cleanedPeople.some(p => !p.dob) ? " Participant(s) without date of birth are shown as <strong>Unverified</strong>." : " Flagged \"Not cleared to board\" until waiver v4.2 is completed."}
         </div>`;
-      renderAll();
+      renderAll(true);
     }
 
-    function renderStaffScreen() {
+    // --- Render Capacity Banner + 4 Limit Cards (shared between Staff & Ops Manager) ---
+    function renderCapacityWidgets(bannerId, gridId, warningId, idPrefix) {
       const cap = getCapacitySnapshot();
-      const assignedBySize = getAssignedCountsBySize();
-      const bindingNames = cap.bindingLimits.map(l => l.name).join(" & ");
-      const remainingColor = cap.remainingTotal <= 0 ? "#991b1b" : "#0f172a";
+      const bannerEl = document.getElementById(bannerId);
+      const gridEl = document.getElementById(gridId);
+      const warnEl = document.getElementById(warningId);
 
-      document.getElementById("effective-capacity-banner").innerHTML = `
-        <div class="effective-stats">
-          <div class="stat-item"><span class="stat-label">Effective Capacity</span><span class="stat-value">${cap.effectiveCapacity}</span></div>
-          <div class="stat-item"><span class="stat-label">Already Booked</span><span class="stat-value">${cap.bookedCount}</span></div>
-          <div class="stat-item"><span class="stat-label">Remaining Seats</span><span class="stat-value" style="color: ${remainingColor};">${cap.remainingTotal}</span></div>
-        </div>
-        <div><span class="badge badge-binding">Binding limit: ${escapeHtml(bindingNames)} (${cap.effectiveCapacity})</span></div>`;
+      if (cap.isUnconfirmed) {
+        const missingNames = cap.unverifiableList.map(l => l.name).join(", ");
+        warnEl.innerHTML = `
+          <div class="alert alert-warn">
+            <strong>Effective capacity is Unconfirmed:</strong> Cannot verify <strong>${escapeHtml(missingNames)}</strong>. Bookings cannot be shown as within capacity. A named Operations manager must record a decision with a reason.
+          </div>`;
+        bannerEl.className = "effective-banner unconfirmed";
+        bannerEl.innerHTML = `
+          <div class="effective-stats">
+            <div class="stat-item"><span class="stat-label">Effective Capacity</span><span class="stat-value" style="color: #92400e;">Unconfirmed</span></div>
+            <div class="stat-item"><span class="stat-label">Active Booked</span><span class="stat-value">${cap.bookedCount}</span></div>
+            <div class="stat-item"><span class="stat-label">Remaining Seats</span><span class="stat-value" style="color: #92400e;">Unconfirmed</span></div>
+          </div>
+          <div><span class="badge badge-unverified">Missing input: ${escapeHtml(missingNames)}</span></div>`;
+      } else {
+        const overCapacity = cap.remainingTotal < 0;
+        warnEl.innerHTML = overCapacity
+          ? `<div class="alert alert-error"><strong>Existing bookings exceed current effective capacity:</strong> ${cap.bookedCount} active participants vs. effective capacity ${cap.effectiveCapacity} (over by ${Math.abs(cap.remainingTotal)}). Binding: ${escapeHtml(cap.bindingLimits.map(l => l.name).join(" & "))}.</div>`
+          : "";
+        const bindingNames = cap.bindingLimits.map(l => l.name).join(" & ");
+        const remainingColor = cap.remainingTotal <= 0 ? "#991b1b" : "#0f172a";
+        bannerEl.className = "effective-banner";
+        bannerEl.innerHTML = `
+          <div class="effective-stats">
+            <div class="stat-item"><span class="stat-label">Effective Capacity</span><span class="stat-value">${cap.effectiveCapacity}</span></div>
+            <div class="stat-item"><span class="stat-label">Active Booked</span><span class="stat-value">${cap.bookedCount}</span></div>
+            <div class="stat-item"><span class="stat-label">Remaining Seats</span><span class="stat-value" style="color: ${remainingColor};">${cap.remainingTotal}</span></div>
+          </div>
+          <div><span class="badge badge-binding">Binding limit: ${escapeHtml(bindingNames)} (${cap.effectiveCapacity})</span></div>`;
+      }
 
-      document.getElementById("four-limits-grid").innerHTML = cap.limits.map(lim => {
-        const isBinding = lim.value === cap.effectiveCapacity;
+      gridEl.innerHTML = cap.limits.map(lim => {
+        const isBinding = !cap.isUnconfirmed && lim.value === cap.effectiveCapacity;
+        const cardClass = lim.unverifiable ? "unverifiable" : (isBinding ? "binding" : "");
+        const badgeHtml = lim.unverifiable
+          ? `<span class="badge badge-unmet">Cannot verify</span>`
+          : (isBinding ? `<span class="badge badge-binding">Binding</span>` : "");
+        const excludedHtml = lim.excludedNotes.length > 0
+          ? lim.excludedNotes.map(n => `<div class="limit-excluded">${escapeHtml(n)}</div>`).join("")
+          : "";
         return `
-          <div class="limit-card ${isBinding ? "binding" : ""}">
-            <div class="limit-header">
-              <span class="limit-name">${escapeHtml(lim.name)}</span>
-              ${isBinding ? `<span class="badge badge-binding">Binding</span>` : ""}
+          <div class="limit-card ${cardClass}">
+            <div>
+              <div class="limit-header">
+                <span class="limit-name">${escapeHtml(lim.name)}</span>
+                ${badgeHtml}
+              </div>
+              <div class="limit-num" style="${lim.unverifiable ? "color:#991b1b; font-size:18px;" : ""}">${lim.unverifiable ? "Cannot verify" : lim.value}</div>
+              <div class="limit-detail">${escapeHtml(lim.detail)}</div>
+              ${excludedHtml}
             </div>
-            <div class="limit-num">${lim.value}</div>
-            <div class="limit-detail">${escapeHtml(lim.detail)}</div>
+            <label class="limit-verify-toggle">
+              <input type="checkbox" id="${idPrefix}-unverify-${lim.key}" ${lim.unverifiable ? "checked" : ""} onchange="toggleLimitUnverifiable('${lim.key}', this.checked)" />
+              <span>Cannot verify</span>
+            </label>
           </div>`;
       }).join("");
+    }
 
-      document.getElementById("equipment-size-tbody").innerHTML = SIZES.map(sz => {
-        const inSvc = state.equipmentBySize[sz].inService;
-        const pulled = state.equipmentBySize[sz].pulled;
-        const assigned = assignedBySize[sz];
-        const rem = inSvc - assigned;
+    function renderEquipmentSummaryRows(tbodyId) {
+      const cap = getCapacitySnapshot();
+      document.getElementById(tbodyId).innerHTML = SIZES.map(sz => {
+        const s = cap.eqBySize[sz];
+        const rem = s.inService - s.assigned;
         const remBadge = rem < 0
           ? `<span class="badge badge-unmet">${rem} (Shortfall of ${Math.abs(rem)})</span>`
           : rem === 0
             ? `<span class="badge badge-unmet">0 remaining (Full)</span>`
             : `<span class="badge badge-met">${rem} remaining</span>`;
-
         return `
           <tr>
             <td><strong>Size ${sz}</strong></td>
-            <td>${inSvc}</td>
-            <td>${pulled > 0 ? `<span class="badge badge-unverified">${pulled} pulled for inspection</span>` : `<span class="muted">0</span>`}</td>
-            <td>${assigned}</td>
+            <td><strong>${s.inService}</strong></td>
+            <td>${s.awaitingInspection > 0 ? `<span class="badge badge-unverified">${s.awaitingInspection}</span>` : `<span class="muted">0</span>`}</td>
+            <td>${s.outOfService > 0 ? `<span class="badge badge-unmet">${s.outOfService}</span>` : `<span class="muted">0</span>`}</td>
+            <td>${s.assigned}</td>
             <td>${remBadge}</td>
-            <td>
-              <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-                <button type="button" id="pull-btn-${sz}" class="btn btn-sm" onclick="pullEquipment('${sz}')" ${inSvc <= 0 ? "disabled" : ""}>Pull 1 for inspection</button>
-                <button type="button" id="return-btn-${sz}" class="btn btn-sm btn-return" onclick="returnEquipment('${sz}')" ${pulled <= 0 ? "disabled" : ""}>Return 1 to service${pulled > 0 ? ` (${pulled})` : ""}</button>
-              </div>
-            </td>
           </tr>`;
       }).join("");
+    }
 
-      document.getElementById("participant-count-label").textContent = String(state.participants.length);
+    function formatDobAgeCell(participant) {
+      const age = getAgeOnDepartureDate(participant.dob);
+      if (age === null) {
+        return `<span class="badge badge-unverified">Unknown DOB</span><div class="muted">Unverified (never adult)</div>`;
+      }
+      return `${escapeHtml(participant.dob)}<div class="muted">Age ${age} on dep.${age < 18 ? " (Under 18)" : ""}</div>`;
+    }
+
+    function renderStaffScreen() {
+      renderCapacityWidgets("effective-capacity-banner", "four-limits-grid", "staff-unconfirmed-warning", "staff");
+      renderEquipmentSummaryRows("equipment-size-tbody");
+
+      document.getElementById("individual-aids-grid").innerHTML = state.buoyancyAids.map(aid => {
+        const stClass = aid.status === "In service" ? "status-in" : (aid.status === "Awaiting inspection" ? "status-awaiting" : "status-out");
+        return `
+          <div class="aid-item ${stClass}">
+            <div class="aid-top">
+              <span>${escapeHtml(aid.id)}</span>
+              <span class="badge badge-neutral">Size ${aid.size}</span>
+            </div>
+            <select id="aid-status-${escapeHtml(aid.id)}" aria-label="Status for ${escapeHtml(aid.id)}" onchange="updateBuoyancyAidStatus('${escapeHtml(aid.id)}', this.value)">
+              ${AID_STATUSES.map(st => `<option value="${escapeHtml(st)}" ${aid.status === st ? "selected" : ""}>${escapeHtml(st)}</option>`).join("")}
+            </select>
+          </div>`;
+      }).join("");
+
+      const activeCount = getActiveParticipants().length;
+      document.getElementById("participant-count-label").textContent = activeCount === state.participants.length
+        ? String(state.participants.length)
+        : `${activeCount} active / ${state.participants.length} total`;
       document.getElementById("booking-count-label").textContent = String(state.bookings.length);
 
       document.getElementById("staff-participants-tbody").innerHTML = state.participants.map(p => {
         const booking = getBookingById(p.bookingId);
         const clearance = evaluateParticipantClearance(p);
+        const bd = p.boardingDecision;
+        const bdNote = bd
+          ? `<div style="margin-top:3px;"><span class="badge ${bd.outcome === "Do not board" ? "badge-neutral" : "badge-unverified"}">Lead guide: ${escapeHtml(bd.outcome)}</span></div>`
+          : "";
         return `
-          <tr>
+          <tr style="${bd && bd.outcome === "Do not board" ? "opacity: 0.65; background: #f8fafc;" : ""}">
             <td><strong>${escapeHtml(p.name)}</strong></td>
             <td>${escapeHtml(p.bookingId)}<div class="muted">Booker: ${escapeHtml(booking ? booking.bookerName : "Unknown")}</div></td>
-            <td>${p.age}${p.age < 18 ? ` <span class="muted">(Minor)</span>` : ""}</td>
+            <td>${formatDobAgeCell(p)}</td>
             <td><strong>${p.size}</strong></td>
             <td>
-              <span class="badge ${clearance.cleared ? "badge-met" : "badge-unmet"}">${escapeHtml(clearance.badgeText)}</span>
+              <span class="badge ${clearance.badgeClass}">${escapeHtml(clearance.badgeText)}</span>
               <div class="muted" style="margin-top: 2px;">${escapeHtml(clearance.reason)}</div>
+              ${bdNote}
             </td>
           </tr>`;
       }).join("");
 
-      const bookingSelect = document.getElementById("add-booking");
-      const previousVal = bookingSelect.value;
-      const nextBookingNum = 248801 + state.bookings.length;
-      bookingSelect.innerHTML =
-        state.bookings.map(b => `<option value="${escapeHtml(b.id)}">${escapeHtml(b.id)} (Booker: ${escapeHtml(b.bookerName)})</option>`).join("") +
-        `<option value="__NEW__">+ New booking (BRAT-${nextBookingNum})</option>`;
-      if (previousVal && [...bookingSelect.options].some(o => o.value === previousVal)) bookingSelect.value = previousVal;
-      toggleNewBookerField();
+      // Populate confirmation number datalist and quick-pick dropdown
+      document.getElementById("confirmation-number-list").innerHTML = state.bookings
+        .map(b => `<option value="${escapeHtml(b.id)}">${escapeHtml(b.id)} — ${escapeHtml(b.bookerName)}</option>`)
+        .join("");
+      const quickSelect = document.getElementById("quick-booking-select");
+      const currentConf = document.getElementById("add-confirmation-number").value.trim() || state.bookings[0].id;
+      quickSelect.innerHTML = `<option value="">-- Pick booking --</option>` + state.bookings
+        .map(b => `<option value="${escapeHtml(b.id)}" ${b.id === currentConf ? "selected" : ""}>${escapeHtml(b.id)} (${escapeHtml(b.bookerName)})</option>`)
+        .join("");
+      if (!document.getElementById("add-confirmation-number").value.trim()) {
+        document.getElementById("add-confirmation-number").value = state.bookings[0].id;
+      }
+
+      renderPeopleToAddRows();
+      handleBookingModeChange();
     }
 
+    // --- Screen 2: Waiver & Guardian Consent ---
     function selectParticipantForWaiver(participantId) {
       state.selectedWaiverParticipantId = participantId;
       document.getElementById("waiver-feedback").innerHTML = "";
@@ -887,6 +1518,28 @@
       selectParticipantForWaiver(document.getElementById("waiver-participant-select").value);
     }
 
+    function updateWaiverAgeSections(dobStr, participant, booking) {
+      const age = getAgeOnDepartureDate(dobStr);
+      const isUnknown = age === null;
+      const isMinor = !isUnknown && age < 18;
+
+      document.getElementById("unknown-dob-warning").classList.toggle("hidden", !isUnknown);
+      document.getElementById("minor-guardian-section").classList.toggle("hidden", !isMinor);
+      document.getElementById("adult-signer-section").classList.toggle("hidden", isUnknown || isMinor);
+
+      if (isMinor) {
+        document.getElementById("minor-booker-note").textContent =
+          `This participant is ${age} years old on departure date ${state.departure.departureDate}. A parent or legal guardian must consent — whether or not they made the booking (${booking ? booking.bookerName : "booker"}). A booker who is not the parent or legal guardian does not count.`;
+      }
+    }
+
+    function handleWaiverDobChange() {
+      const participant = state.participants.find(p => p.id === state.selectedWaiverParticipantId);
+      const booking = getBookingById(participant.bookingId);
+      const dobVal = document.getElementById("waiver-dob").value.trim();
+      updateWaiverAgeSections(dobVal, participant, booking);
+    }
+
     function renderWaiverScreen(populateInputs = false) {
       const selectEl = document.getElementById("waiver-participant-select");
       if (!state.participants.some(p => p.id === state.selectedWaiverParticipantId)) {
@@ -895,23 +1548,28 @@
 
       selectEl.innerHTML = state.participants.map(p => {
         const c = evaluateParticipantClearance(p);
-        return `<option value="${escapeHtml(p.id)}">[${c.cleared ? "Cleared" : "NOT CLEARED"}] ${escapeHtml(p.name)} — Age ${p.age} (${escapeHtml(p.bookingId)})</option>`;
+        const age = getAgeOnDepartureDate(p.dob);
+        const ageTxt = age === null ? "DOB Unknown" : `Age ${age}`;
+        return `<option value="${escapeHtml(p.id)}">[${escapeHtml(c.status)}] ${escapeHtml(p.name)} — ${ageTxt} (${escapeHtml(p.bookingId)})</option>`;
       }).join("");
       selectEl.value = state.selectedWaiverParticipantId;
 
       const participant = state.participants.find(p => p.id === state.selectedWaiverParticipantId);
       const booking = getBookingById(participant.bookingId);
       const clearance = evaluateParticipantClearance(participant);
-      const isMinor = participant.age < 18;
+      const age = getAgeOnDepartureDate(participant.dob);
+      const ageLabel = age === null ? "DOB Unknown — Unverified" : `DOB ${participant.dob} · Age ${age} on ${state.departure.departureDate}${age < 18 ? " (Under 18)" : " (Adult)"}`;
 
+      const alertClass = clearance.cleared ? "alert-success" : (clearance.status === "Unverified" ? "alert-warn" : "alert-error");
       document.getElementById("selected-participant-summary").innerHTML = `
-        <div class="alert ${clearance.cleared ? "alert-success" : "alert-error"}" style="margin-bottom: 0;">
+        <div class="alert ${alertClass}" style="margin-bottom: 0;">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
-            <strong>${escapeHtml(participant.name)} (Age ${participant.age}${isMinor ? " — Under 18" : " — Adult"})</strong>
-            <span class="badge ${clearance.cleared ? "badge-met" : "badge-unmet"}">${escapeHtml(clearance.badgeText)}</span>
+            <strong>${escapeHtml(participant.name)}</strong>
+            <span class="badge ${clearance.badgeClass}">${escapeHtml(clearance.badgeText)}</span>
           </div>
           <div style="margin-top: 4px; font-size: 12.5px;">
-            Booking <strong>${escapeHtml(participant.bookingId)}</strong> · Booked by: <strong>${escapeHtml(booking ? booking.bookerName : "Unknown")}</strong><br />
+            ${escapeHtml(ageLabel)}<br />
+            Booking <strong>${escapeHtml(participant.bookingId)}</strong> · Booked by: <strong>${escapeHtml(booking ? booking.bookerName : "Unknown")}</strong> · Waiver version on file: <strong>${participant.waiver ? escapeHtml(participant.waiver.version) : "None"}</strong><br />
             Current review: ${escapeHtml(clearance.reason)}
           </div>
         </div>`;
@@ -919,41 +1577,51 @@
       document.getElementById("waiver-overview-tbody").innerHTML = state.participants.map(p => {
         const b = getBookingById(p.bookingId);
         const c = evaluateParticipantClearance(p);
+        const a = getAgeOnDepartureDate(p.dob);
         const isSelected = p.id === state.selectedWaiverParticipantId;
+        const versionText = state.waiverServiceNotAnswering
+          ? "Unverified"
+          : (p.waiver ? p.waiver.version : "None");
         return `
           <tr style="cursor: pointer; ${isSelected ? "background: #f1f5f9;" : ""}" onclick="selectParticipantForWaiver('${escapeHtml(p.id)}')">
             <td><strong>${escapeHtml(p.name)}</strong></td>
-            <td>${p.age}</td>
+            <td>${a === null ? `<span class="badge badge-unverified">Unknown</span>` : `${escapeHtml(p.dob)} <span class="muted">(${a})</span>`}</td>
             <td>${escapeHtml(p.bookingId)} <span class="muted">(${escapeHtml(b ? b.bookerName : "")})</span></td>
-            <td><span class="badge ${c.cleared ? "badge-met" : "badge-unmet"}">${escapeHtml(c.badgeText)}</span></td>
+            <td>${escapeHtml(versionText)}</td>
+            <td><span class="badge ${c.badgeClass}">${escapeHtml(c.badgeText)}</span></td>
           </tr>`;
       }).join("");
 
-      document.getElementById("minor-guardian-section").classList.toggle("hidden", !isMinor);
-      document.getElementById("adult-signer-section").classList.toggle("hidden", isMinor);
-      if (isMinor) {
-        document.getElementById("minor-booker-note").textContent =
-          `This participant is ${participant.age} years old. Consent must be provided by a parent or legal guardian — consent from the booker (${booking ? booking.bookerName : "booker"}) is not valid.`;
-      }
-
       if (populateInputs) {
         const w = participant.waiver;
+        document.getElementById("waiver-dob").value = participant.dob || "";
         document.getElementById("adult-signer-name").value = w ? w.signedBy : participant.name;
         document.getElementById("guardian-name").value = w ? w.guardianName : "";
-        document.getElementById("guardian-relationship").value = w ? w.guardianRelationship : "";
+        const validRel = w && (w.guardianRelationship === "Parent" || w.guardianRelationship === "Legal guardian") ? w.guardianRelationship : "";
+        document.getElementById("guardian-relationship").value = validRel;
         document.getElementById("ec-name").value = w ? w.emergencyContactName : "";
         document.getElementById("ec-phone").value = w ? w.emergencyContactPhone : "";
-        document.getElementById("waiver-agree-checkbox").checked = Boolean(w);
+        document.getElementById("waiver-agree-checkbox").checked = Boolean(w && w.version === CURRENT_WAIVER_VERSION);
       }
+
+      updateWaiverAgeSections(document.getElementById("waiver-dob").value.trim(), participant, booking);
     }
 
     function handleSaveWaiver(event) {
       event.preventDefault();
       const feedbackEl = document.getElementById("waiver-feedback");
       const participant = state.participants.find(p => p.id === state.selectedWaiverParticipantId);
-      const booking = getBookingById(participant.bookingId);
-      const isMinor = participant.age < 18;
 
+      const dobVal = document.getElementById("waiver-dob").value.trim();
+      const ageOnDep = getAgeOnDepartureDate(dobVal);
+      if (ageOnDep === null) {
+        participant.dob = "";
+        feedbackEl.innerHTML = `<div class="alert alert-warn"><strong>Date of birth is unknown:</strong> ${escapeHtml(participant.name)} remains <strong>Unverified</strong> and is never treated as an adult. Enter a valid date of birth to complete waiver clearance.</div>`;
+        renderAll(false);
+        return;
+      }
+
+      const isMinor = ageOnDep < 18;
       const agreed = document.getElementById("waiver-agree-checkbox").checked;
       const adultSigner = document.getElementById("adult-signer-name").value.trim();
       const guardianName = document.getElementById("guardian-name").value.trim();
@@ -962,25 +1630,27 @@
       const ecPhone = document.getElementById("ec-phone").value.trim();
 
       if (!agreed) {
-        feedbackEl.innerHTML = `<div class="alert alert-error">You must read and agree to Participant Waiver v4.2 before submitting.</div>`;
-        return;
-      }
-      if (!isMinor && !adultSigner) {
-        feedbackEl.innerHTML = `<div class="alert alert-error">Please enter the participant's full name to sign the waiver.</div>`;
+        feedbackEl.innerHTML = `<div class="alert alert-error">You must read and agree to Participant Waiver ${CURRENT_WAIVER_VERSION} before submitting.</div>`;
         return;
       }
 
       if (isMinor) {
         if (!guardianName || !guardianRel) {
-          feedbackEl.innerHTML = `<div class="alert alert-error">Under-18 participants require both a parent/legal guardian's full name and relationship.</div>`;
+          feedbackEl.innerHTML = `<div class="alert alert-error">Under-18 participants require both a parent or legal guardian's full name and relationship (Parent or Legal guardian).</div>`;
           return;
         }
         if (guardianRel !== "Parent" && guardianRel !== "Legal guardian") {
-          feedbackEl.innerHTML = `<div class="alert alert-error"><strong>Consent rejected — Participant not cleared:</strong> ${escapeHtml(participant.name)} is under 18. Consent from the booker or another non-guardian adult does not clear a minor; a parent or legal guardian must sign.</div>`;
+          feedbackEl.innerHTML = `<div class="alert alert-error">Only a Parent or Legal guardian may consent for a minor.</div>`;
           return;
         }
-        if (booking && !booking.bookerIsMinorGuardian && normalizeName(guardianName) === normalizeName(booking.bookerName)) {
-          feedbackEl.innerHTML = `<div class="alert alert-error"><strong>Consent rejected — Participant not cleared:</strong> ${escapeHtml(booking.bookerName)} is recorded as the non-guardian booker on ${escapeHtml(booking.id)}. Consent must come from ${escapeHtml(participant.name)}'s parent or legal guardian, not the booker.</div>`;
+      } else {
+        if (!adultSigner) {
+          feedbackEl.innerHTML = `<div class="alert alert-error">Please enter the adult participant's full name to sign their own waiver.</div>`;
+          return;
+        }
+        // Rule 8: Adult participant signs their own waiver
+        if (normalizeName(adultSigner) !== normalizeName(participant.name)) {
+          feedbackEl.innerHTML = `<div class="alert alert-error"><strong>Signature rejected:</strong> Adult participants must sign their own waiver. Signer name "${escapeHtml(adultSigner)}" does not match participant "${escapeHtml(participant.name)}".</div>`;
           return;
         }
       }
@@ -992,26 +1662,75 @@
 
       const ecConflict = findEmergencyContactConflict(participant.id, participant.bookingId, ecName);
       if (ecConflict) {
-        feedbackEl.innerHTML = `<div class="alert alert-error"><strong>Emergency contact rejected:</strong> ${escapeHtml(ecConflict.message)} Please enter an emergency contact who is not on this trip.</div>`;
+        feedbackEl.innerHTML = `<div class="alert alert-error"><strong>Emergency contact rejected:</strong> ${escapeHtml(ecConflict.message)} Please enter an emergency contact who is not on this departure.</div>`;
         return;
       }
 
+      participant.dob = dobVal;
       participant.waiver = makeWaiver(
         isMinor ? guardianName : adultSigner,
         formatNowTime(),
         ecName,
         ecPhone,
         isMinor ? guardianName : "",
-        isMinor ? guardianRel : ""
+        isMinor ? guardianRel : "",
+        CURRENT_WAIVER_VERSION
       );
 
-      feedbackEl.innerHTML = `<div class="alert alert-success">Waiver v4.2 saved for <strong>${escapeHtml(participant.name)}</strong>. Status is now <strong>Cleared to board</strong>.</div>`;
+      if (!state.waiverServiceNotAnswering) {
+        state.lastGoodWaiverCheck = formatNowTime();
+      }
+
+      feedbackEl.innerHTML = state.waiverServiceNotAnswering
+        ? `<div class="alert alert-warn">Waiver ${CURRENT_WAIVER_VERSION} saved locally for <strong>${escapeHtml(participant.name)}</strong>, but because the waiver service is not answering, status remains <strong>Unverified as of last good check (${escapeHtml(state.lastGoodWaiverCheck)})</strong>.</div>`
+        : `<div class="alert alert-success">Waiver <strong>${CURRENT_WAIVER_VERSION}</strong> saved for <strong>${escapeHtml(participant.name)}</strong>. Status is now <strong>Cleared to board</strong>.</div>`;
       renderAll(false);
     }
 
-    function toggleUnverifiedWaivers() {
-      state.waiverVerificationUnreachable = document.getElementById("simulate-unverified-waivers").checked;
-      renderGuideScreen();
+    // --- Screen 3: Lead Guide Readiness, Per-Participant Boarding Decisions & Departure Decisions ---
+    function recordParticipantBoardingDecision(participantId, outcome) {
+      const feedbackEl = document.getElementById("boarding-decision-feedback");
+      const reasonInput = document.getElementById(`boarding-reason-${participantId}`);
+      const reason = reasonInput ? reasonInput.value.trim() : "";
+      const participant = state.participants.find(p => p.id === participantId);
+      const decidedBy = document.getElementById("decision-by").value.trim() || "Jake Morrison (Lead Guide)";
+
+      if (!reason) {
+        feedbackEl.innerHTML = `<div class="alert alert-error">A written reason is required before recording <strong>${escapeHtml(outcome)}</strong> for ${escapeHtml(participant.name)}.</div>`;
+        return;
+      }
+
+      const timestamp = formatNowTime();
+      const clearance = evaluateParticipantClearance(participant);
+      const recordType = outcome === "Board" ? "Policy exception" : "Do not board";
+      const displayOutcome = outcome === "Board" ? "Board (Policy exception)" : "Do not board";
+
+      participant.boardingDecision = {
+        outcome,
+        recordType,
+        decidedBy,
+        decidedAt: timestamp,
+        reason
+      };
+
+      state.decisionHistory.unshift({
+        id: `DEC-${String(state.decisionHistory.length + 1).padStart(2, "0")}`,
+        recordType,
+        decidedBy,
+        decidedAt: timestamp,
+        outcome: displayOutcome,
+        reason: `${participant.name} (${participant.bookingId}): ${reason}`,
+        basisSummary: `Participant status when recorded: ${clearance.badgeText} — ${clearance.reason}.`
+      });
+
+      feedbackEl.innerHTML = `<div class="alert ${outcome === "Board" ? "alert-warn" : "alert-info"}">Recorded <strong>${escapeHtml(displayOutcome)}</strong> for <strong>${escapeHtml(participant.name)}</strong> by ${escapeHtml(decidedBy)} at ${escapeHtml(timestamp)}.${outcome === "Do not board" ? " Participant stays off the departure." : ""}</div>`;
+      renderAll(false);
+    }
+
+    function clearParticipantBoardingDecision(participantId) {
+      const p = state.participants.find(x => x.id === participantId);
+      if (p) p.boardingDecision = null;
+      renderAll(false);
     }
 
     function selectOutcome(outcome) {
@@ -1028,6 +1747,10 @@
       const reason = document.getElementById("decision-reason").value.trim();
       const outcome = state.selectedOutcome;
 
+      if (!decidedBy) {
+        feedbackEl.innerHTML = `<div class="alert alert-error">Please enter the named person recording the decision.</div>`;
+        return;
+      }
       if (!outcome) {
         feedbackEl.innerHTML = `<div class="alert alert-error">Please select a decision outcome (Go, Delay, Move, or Cancel).</div>`;
         return;
@@ -1045,6 +1768,7 @@
 
       state.decisionHistory.unshift({
         id: `DEC-${String(state.decisionHistory.length + 1).padStart(2, "0")}`,
+        recordType: "Departure decision",
         decidedBy,
         decidedAt: timestamp,
         outcome,
@@ -1061,9 +1785,9 @@
     function renderGuideScreen() {
       document.getElementById("decision-time").value = formatNowTime();
       const items = evaluateReadinessItems();
-      const latestDecision = state.decisionHistory[0];
-      document.getElementById("departure-decision-state-badge").textContent = latestDecision
-        ? `Latest record: ${latestDecision.outcome} (${latestDecision.decidedAt})`
+      const latestDepartureDecision = state.decisionHistory.find(d => d.recordType === "Departure decision");
+      document.getElementById("departure-decision-state-badge").textContent = latestDepartureDecision
+        ? `Latest departure decision: ${latestDepartureDecision.outcome} (${latestDepartureDecision.decidedAt})`
         : "Awaiting decision";
 
       document.getElementById("readiness-items-container").innerHTML = items.map(item => {
@@ -1078,25 +1802,171 @@
           </div>`;
       }).join("");
 
+      document.getElementById("guide-boarding-tbody").innerHTML = state.participants.map(p => {
+        const c = evaluateParticipantClearance(p);
+        const bd = p.boardingDecision;
+        let decisionCellHtml;
+        if (bd) {
+          decisionCellHtml = `
+            <div><span class="badge ${bd.outcome === "Do not board" ? "badge-neutral" : "badge-unverified"}">${escapeHtml(bd.outcome === "Board" ? "Board — Policy exception" : "Do not board (Off departure)")}</span></div>
+            <div class="muted" style="margin-top:3px;">${escapeHtml(bd.decidedBy)} · ${escapeHtml(bd.decidedAt)}</div>
+            <div style="font-size:12px; margin-top:3px;">"${escapeHtml(bd.reason)}"</div>
+            <button type="button" class="btn btn-sm" style="margin-top:5px;" onclick="clearParticipantBoardingDecision('${escapeHtml(p.id)}')">Change decision</button>
+          `;
+        } else if (c.cleared) {
+          decisionCellHtml = `<span class="badge badge-met">Cleared to board</span>`;
+        } else {
+          decisionCellHtml = `
+            <div class="boarding-box">
+              <input type="text" id="boarding-reason-${escapeHtml(p.id)}" placeholder="Required reason for Board or Do not board..." />
+              <div class="boarding-actions">
+                <button type="button" id="btn-board-${escapeHtml(p.id)}" class="btn btn-sm btn-warn-outline" onclick="recordParticipantBoardingDecision('${escapeHtml(p.id)}', 'Board')">Board (Policy exception)</button>
+                <button type="button" id="btn-dnb-${escapeHtml(p.id)}" class="btn btn-sm btn-danger-outline" onclick="recordParticipantBoardingDecision('${escapeHtml(p.id)}', 'Do not board')">Do not board</button>
+              </div>
+            </div>`;
+        }
+
+        return `
+          <tr style="${bd && bd.outcome === "Do not board" ? "background:#f8fafc; opacity:0.75;" : ""}">
+            <td><strong>${escapeHtml(p.name)}</strong><div class="muted">${escapeHtml(p.bookingId)} · Size ${p.size}</div></td>
+            <td>${formatDobAgeCell(p)}</td>
+            <td>
+              <span class="badge ${c.badgeClass}">${escapeHtml(c.badgeText)}</span>
+              <div class="muted" style="margin-top:2px;">${escapeHtml(c.reason)}</div>
+            </td>
+            <td>${decisionCellHtml}</td>
+          </tr>`;
+      }).join("");
+
       document.getElementById("history-count-label").textContent = `${state.decisionHistory.length} record${state.decisionHistory.length === 1 ? "" : "s"}`;
       document.getElementById("decision-history-container").innerHTML = state.decisionHistory.map(rec => `
         <div class="history-card">
           <div class="history-meta">
             <div>
-              <span class="badge badge-neutral">${escapeHtml(rec.outcome)}</span>
+              <span class="badge ${rec.recordType === "Policy exception" ? "badge-unverified" : "badge-neutral"}">${escapeHtml(rec.outcome)}</span>
               <strong style="color: #0f172a; margin-left: 6px;">${escapeHtml(rec.decidedBy)}</strong>
             </div>
             <span>${escapeHtml(rec.decidedAt)}</span>
           </div>
           <div class="history-reason">${escapeHtml(rec.reason)}</div>
-          <div class="history-basis"><strong>Readiness basis at time of decision:</strong> ${escapeHtml(rec.basisSummary)}</div>
+          <div class="history-basis"><strong>Basis when recorded:</strong> ${escapeHtml(rec.basisSummary)}</div>
         </div>`).join("");
     }
 
+    // --- Screen 4: Operations Manager View ---
+    const OPS_OUTCOME_LABELS = {
+      Approve: "Approve booking / proceed",
+      Hold: "Hold pending verification",
+      Cap: "Hold ceiling / decline addition",
+      Reassign: "Reassign guide / equipment"
+    };
+
+    function selectOpsOutcome(key) {
+      state.selectedOpsOutcome = key;
+      for (const opt of Object.keys(OPS_OUTCOME_LABELS)) {
+        document.getElementById(`ops-outcome-${opt}`).classList.toggle("selected", opt === key);
+      }
+    }
+
+    function handleRecordOpsDecision(event) {
+      event.preventDefault();
+      const feedbackEl = document.getElementById("ops-decision-feedback");
+      const decidedBy = document.getElementById("ops-decision-by").value.trim();
+      const reason = document.getElementById("ops-decision-reason").value.trim();
+      const outcomeKey = state.selectedOpsOutcome;
+
+      if (!decidedBy) {
+        feedbackEl.innerHTML = `<div class="alert alert-error">Please enter the named Operations manager recording this decision.</div>`;
+        return;
+      }
+      if (!outcomeKey) {
+        feedbackEl.innerHTML = `<div class="alert alert-error">Please select a decision outcome.</div>`;
+        return;
+      }
+      if (!reason) {
+        feedbackEl.innerHTML = `<div class="alert alert-error">Please enter the reason in your own words (required under BR7).</div>`;
+        return;
+      }
+
+      const cap = getCapacitySnapshot();
+      const timestamp = formatNowTime();
+      const outcomeLabel = OPS_OUTCOME_LABELS[outcomeKey];
+      const capBasis = cap.isUnconfirmed
+        ? `Effective capacity: Unconfirmed (cannot verify: ${cap.unverifiableList.map(l => l.name).join(", ")}) · Active booked: ${cap.bookedCount}`
+        : `Effective capacity: ${cap.effectiveCapacity} (binding: ${cap.bindingLimits.map(l => l.name).join(" & ")}) · Active booked: ${cap.bookedCount} · Remaining: ${cap.remainingTotal}`;
+      const limitParts = cap.limits.map(l => `${l.name}: ${l.unverifiable ? "Cannot verify" : l.value}`).join(" · ");
+      const escalationText = state.pendingOpsEscalation ? ` · Triggered by: ${state.pendingOpsEscalation.bookingRef}` : "";
+
+      state.opsDecisionHistory.unshift({
+        id: `OPS-${String(state.opsDecisionHistory.length + 1).padStart(2, "0")}`,
+        decidedBy,
+        decidedAt: timestamp,
+        outcome: outcomeLabel,
+        reason,
+        basisSummary: `${capBasis} · Limits [${limitParts}]${escalationText}.`
+      });
+
+      document.getElementById("ops-decision-reason").value = "";
+      selectOpsOutcome("");
+      state.pendingOpsEscalation = null;
+      feedbackEl.innerHTML = `<div class="alert alert-success">Recorded Operations Manager decision (<strong>${escapeHtml(outcomeLabel)}</strong>) by <strong>${escapeHtml(decidedBy)}</strong> at ${escapeHtml(timestamp)}.</div>`;
+      renderOpsScreen();
+    }
+
+    function renderOpsScreen() {
+      document.getElementById("ops-decision-time").value = formatNowTime();
+      renderCapacityWidgets("ops-capacity-banner", "ops-limits-grid", "ops-unconfirmed-warning", "ops");
+      renderEquipmentSummaryRows("ops-equipment-tbody");
+
+      const pendingBox = document.getElementById("ops-pending-request-box");
+      if (state.pendingOpsEscalation) {
+        const p = state.pendingOpsEscalation;
+        pendingBox.innerHTML = `
+          <div class="alert alert-warn" style="margin-bottom:0;">
+            <strong>Pending booking request from Reservations Staff (${escapeHtml(p.requestedAt)}):</strong><br />
+            ${escapeHtml(p.bookingRef)} — People: ${p.people.map(x => `${escapeHtml(x.name)} [${x.size}]`).join(", ")}<br />
+            ${p.missingInputs ? `Unconfirmed input(s): <strong>${escapeHtml(p.missingInputs)}</strong>` : "Blocked at capacity ceiling"}
+          </div>`;
+      } else {
+        pendingBox.innerHTML = `<div class="muted">No pending booking escalation from Reservations Staff. You may still record a capacity ceiling or verification decision at any time.</div>`;
+      }
+
+      document.getElementById("ops-history-count-label").textContent = `${state.opsDecisionHistory.length} record${state.opsDecisionHistory.length === 1 ? "" : "s"}`;
+      document.getElementById("ops-history-container").innerHTML = state.opsDecisionHistory.length === 0
+        ? `<div class="muted">No Operations Manager decisions recorded yet.</div>`
+        : state.opsDecisionHistory.map(rec => `
+            <div class="history-card">
+              <div class="history-meta">
+                <div>
+                  <span class="badge badge-unverified">${escapeHtml(rec.outcome)}</span>
+                  <strong style="color: #0f172a; margin-left: 6px;">${escapeHtml(rec.decidedBy)}</strong>
+                </div>
+                <span>${escapeHtml(rec.decidedAt)}</span>
+              </div>
+              <div class="history-reason">${escapeHtml(rec.reason)}</div>
+              <div class="history-basis"><strong>Capacity basis when recorded:</strong> ${escapeHtml(rec.basisSummary)}</div>
+            </div>`).join("");
+    }
+
+    function renderGlobalWaiverOutageBanner() {
+      const label = document.getElementById("waiver-service-switch-label");
+      const banner = document.getElementById("global-waiver-outage-banner");
+      label.classList.toggle("active", state.waiverServiceNotAnswering);
+      if (state.waiverServiceNotAnswering) {
+        banner.classList.remove("hidden");
+        banner.innerHTML = `<strong>Waiver service not answering:</strong> Every waiver on Departure D-5102 is shown as <strong>Unverified as of last good check (${escapeHtml(state.lastGoodWaiverCheck)})</strong>, and none is shown as complete.`;
+      } else {
+        banner.classList.add("hidden");
+        banner.innerHTML = "";
+      }
+    }
+
     function renderAll(populateWaiverInputs = true) {
+      renderGlobalWaiverOutageBanner();
       renderStaffScreen();
       renderWaiverScreen(populateWaiverInputs);
       renderGuideScreen();
+      renderOpsScreen();
     }
 
     renderAll(true);
